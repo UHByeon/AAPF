@@ -8,5 +8,8 @@ MAIN은 현재 목표와 승인 범위를 확인한다. 지식이 필요하면 a
 
 필요할 때만 references/ 아래에서 source-0.md source-6.md source- .md source-1.md source-1.md source- .md source-1.md source-2.md source- .md source-1.md source-3.md source- .md source-1.md source-4.md source- .md source-1.md source-7.md 참조.
 
-## v3 우선 규칙
-v2 자료는 참고 규격이다. 일반 프로젝트는 MAIN이 담당하고 상설 QA는 중앙에만 둔다. 중앙은 타 프로젝트를 읽기만 하며 사용자 지시를 받은 해당 MAIN이 개선안을 적용한다. Wiki 기본 권한은 Reader다. 일반 프로젝트의 Wiki 문서 직접 수정은 금지한다. 연결·실행·승인·사용량을 추정으로 완료 처리하지 않는다.
+
+현재 GUI 채팅을 유지한다. grill-me 기획, 실행 계획, 위임 범위·예산·검증 기준을 정한다. WORKER만 직접 지휘한다. QA와 Wiki 담당에게는 검증 또는 접수를 요청한다.
+
+## 3.1 우선 규칙
+MAIN 아래에만 WORKER를 둔다. PROJECT-QA와 WIKI-AGENT는 독립 역할이다. 중앙 QA는 AAPF 원본만 개선한다. Wiki 제출은 WIKI-AGENT에 요청한다. 버전 변경 전 GitHub 백업과 원격 SHA 검증은 필수다. v2 참조 중 충돌하는 역할 정책은 위 규칙으로 대체한다. 실행 증거가 없는 기능은 미검증으로 기록한다.

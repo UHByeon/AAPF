@@ -1,47 +1,79 @@
-import argparse, hashlib, json, shutil, tempfile
+import argparse, hashlib, json, shutil, sys, subprocess as sp
 from pathlib import Path
+sys.dont_write_bytecode=True
 root=Path(__file__).resolve().parents[1]
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
 a=argparse.ArgumentParser()
-a.add_argument('action',choices=['manifest','check','install','verify'])
-a.add_argument('provider',nargs='?',choices=['codex','claude'])
-a.add_argument('--dest',type=Path)
+a.add_argument('action',choices=['manifest','check','install','verify','update'])
+a.add_argument('provider',choices=['codex','claude'],nargs='?')
+a.add_argument('--project',type=Path)
+a.add_argument('--snapshot')
 args=a.parse_args()
-def scan(base):
-    out={}
-    for f in sorted(base.rglob('*')):
-        rel=f.relative_to(base)
-        if base==root and (rel.parts[0] not in ('skills','archive','00_SETUP','README.md','.gitattributes','.gitignore') or '__pycache__' in rel.parts):continue
-        if f.is_symlink():raise SystemExit('Unexpected link '+str(f))
-        if f.is_file():out[rel.as_posix()]=hashlib.sha256(f.read_bytes()).hexdigest()
-    return out
-manifest=root/'checksums.json'
-actual=scan(root)
+files={}
+for name in ['skills','agents','scripts','archive','00_SETUP','templates','tests','migrations','README.md','VERSION','CHANGELOG.md','.gitignore','.gitattributes']:
+    p=root/name
+    for f in ([p] if p.is_file() else p.rglob('*')):
+        if f.is_symlink():sys.exit('Link: '+str(f))
+        if f.is_file() and '__pycache__' not in f.parts:files[f.relative_to(root).as_posix()]=sha(f)
+m=root/'checksums.json'
 if args.action=='manifest':
-    manifest.write_text(json.dumps(actual,indent=2)+'\n',encoding='utf8')
-    raise SystemExit(0)
-if actual!=json.loads(manifest.read_text(encoding='utf8')):raise SystemExit('Package hash mismatch')
-if not args.provider:a.error('provider required')
-dest=(args.dest or Path.home()/('.agents' if args.provider=='codex' else '.claude')/'skills').expanduser()
-if dest.is_symlink():raise SystemExit('Check destination link')
-skills=sorted((root/'skills').glob('aapf-*'))
-if len(skills)!=10:raise SystemExit('Expected ten skills')
-with tempfile.TemporaryDirectory() as temp:
-    pending=[]
-    conflicts=[]
-    for src in skills:
-        p=Path(temp)/src.name
-        shutil.copytree(src,p)
-        v=root/'archive/v2'
-        shutil.copytree(v/'references',p/'references')
-        if src.name=='aapf-project-init':shutil.copytree(v/'assets',p/'assets')
-        target=dest/src.name
-        if target.is_symlink() or target.exists() and (not target.is_dir() or scan(target)!=scan(p)):
-            conflicts.append(str(target))
-        elif not target.exists():pending.append((p,target))
-    if conflicts:raise SystemExit('Conflict; existing files preserved: '+str(conflicts))
-    print(dest,'missing',len(pending),'identical',10-len(pending))
-    if args.action=='verify' and pending:raise SystemExit('Incomplete')
-    if args.action=='install':
-        for p,t in pending:
-            shutil.copytree(p,t)
-            if scan(p)!=scan(t):raise SystemExit('Copy failed '+str(t))
+    m.write_text(json.dumps(files,sort_keys=True,indent=2)+'\n');sys.exit()
+if files!=json.loads(m.read_bytes()):sys.exit('Package hash mismatch')
+if not args.provider or not args.project:a.error('provider and --project required')
+project=args.project.resolve(strict=True)
+dest=project/('.agents' if args.provider=='codex' else '.claude')/'skills'
+lock=dest.parent/'aapf.lock.json'
+def safe(p):
+    for segment in p.relative_to(project).parts:
+        if segment in ['.','..']:sys.exit('Invalid path')
+    while p!=project:
+        if p.is_symlink() or getattr(p,'is_junction',lambda:False)():sys.exit('Link: '+str(p))
+        p=p.parent
+safe(lock)
+old=json.loads(lock.read_bytes())['files'] if lock.exists() else {}
+sources={}
+for skill in sorted((root/'skills').glob('aapf-*')):
+    for base,sub in [(skill,''),(root/'archive/v2/references','references'),(root/'agents','roles')]+([(root/'archive/v2/assets','assets')] if skill.name=='aapf-project-init' else []):
+        for p in base.rglob('*'):
+            if p.is_file():sources[(Path(skill.name)/sub/p.relative_to(base)).as_posix()]=p
+new={k:sha(p) for k,p in sources.items()}
+plan=[];conflicts=[]
+for k,h in new.items():
+    t=dest/k;safe(t)
+    if sha(t)==h:continue
+    if (t.exists() and (not t.is_file() or sha(t)!=old.get(k))) or (not t.exists() and k in old):conflicts.append(k)
+    else:plan.append(k)
+for k in sorted(old.keys()-new.keys()):print('KEEP obsolete pending review',k)
+data={'version':(root/'VERSION').read_text().strip(),'files':new}
+changed=not lock.exists() or json.loads(lock.read_bytes())!=data
+print('planned',len(plan),'conflicts',conflicts,'lock change',changed)
+if conflicts:sys.exit('Preserved local edits. Follow MIGRATION.md')
+if args.action=='check' or not (plan or changed):sys.exit()
+if args.action=='verify':sys.exit('Not synchronized')
+if args.action=='install' and (lock.exists() or any(dest.glob('aapf-*'))):sys.exit('Existing installation: use update')
+if args.action=='update':
+    import os
+    os.chdir(project)
+    sys.path.insert(0,str(root/'scripts'))
+    from snapshot import git,clean,remote,check
+    clean();remote()
+    if Path(git('rev-parse','--show-toplevel')).resolve()!=project:sys.exit('Use repository root')
+    check(args.snapshot or '',git('rev-parse','HEAD'))
+    tracked=set(git('ls-files','-z').split('\0'))
+    for f in [lock]+[dest/k for k in plan]:
+        if f.exists() and f.relative_to(project).as_posix() not in tracked:sys.exit('Untracked target '+str(f))
+written=[]
+try:
+    for k in plan:
+        t=dest/k;t.parent.mkdir(parents=True,exist_ok=True)
+        if sha(t)!=old.get(k):raise RuntimeError('Concurrent change')
+        written.append((t,t.read_bytes() if t.exists() else None))
+        t.write_bytes(sources[k].read_bytes())
+        if sha(t)!=new[k]:raise RuntimeError(k)
+    written.append((lock,lock.read_bytes() if lock.exists() else None))
+    lock.write_text(json.dumps(data,sort_keys=True,indent=2)+'\n')
+except BaseException:
+    for t,b in reversed(written):
+        if b is None:t.unlink(missing_ok=True)
+        else:t.write_bytes(b)
+    raise

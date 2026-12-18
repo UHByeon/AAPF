@@ -1,0 +1,1 @@
+{"standard":["MAIN","PROJECT-QA","WIKI-AGENT"],"aapfAdditional":["CENTRAL-QA"],"dynamic":{"WORKER":{"parent":"MAIN"}},"wikiRole":"Reader","project_ready":false,"approved":false,"full_source_consumed_at":null}
