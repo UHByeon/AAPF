@@ -1,0 +1,14 @@
+interface:
+  display_name: AAPF 프로젝트 시작
+  short_description: 전체 원문을 보존하고 처음 한 번 읽은 뒤 필요한 문서만 참조합니다
+  default_prompt: Use $aapf-project-init to preserve the complete AAPF specification
+    and create or resume this project’s planning documents from saved state.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  allow_implicit_invocation: false
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas

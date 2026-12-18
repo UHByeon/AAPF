@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "framework_version": "2.0.0",
+  "original_sha256": "68f656bbd7cfcc63b280afbbe60633f84510cd69003d19bed1894c0f90beac57",
+  "full_document_sha256": "ddf50621acb986a7ba19853028026ac44626d2f186b0bc7274269e31b01be1e5",
+  "chapters": [
+    {
+      "id": "0",
+      "title": "목적 및 최상위 운영 원칙",
+      "path": "references/source-00.md",
+      "start_character": 0,
+      "end_character": 863,
+      "sha256": "0fd6a27c90ea7482bcc0c041480410b978551749cdd5291edda7d9df001b5bbc"
+    },
+    {
+      "id": "1",
+      "title": "실행 환경 확인 및 초기 설정",
+      "path": "references/source-01.md",
+      "start_character": 863,
+      "end_character": 2220,
+      "sha256": "ed2f9c040c6793082662e082c864a51aac096da2f110f3aa0284bc2edb144092"
+    },
+    {
+      "id": "2",
+      "title": "QA, MAIN 및 하위 에이전트 운영 체계",
+      "path": "references/source-02.md",
+      "start_character": 2220,
+      "end_character": 4200,
+      "sha256": "b1a831e731c3931de8d3c9a86b1a26f2673d07062d6d7b3b605c573d3f1f5ca7"
+    },
+    {
+      "id": "3",
+      "title": "최초 공식 자료 조사 및 근거 기반 설계",
+      "path": "references/source-03.md",
+      "start_character": 4200,
+      "end_character": 5833,
+      "sha256": "cde885f0fdf52a4e7c5f8a8545da2fc7b3ee851d6394fd9f897c9c6f5d53d8a6"
+    },
+    {
+      "id": "4",
+      "title": "grill-me 기반 초기 기획 및 INTENT.md 작성",
+      "path": "references/source-04.md",
+      "start_character": 5833,
+      "end_character": 9168,
+      "sha256": "c0aa638bfb29e37441b4551ef40ee0f5892ed64206b1121c20233df8ae6f85e3"
+    },
+    {
+      "id": "5",
+      "title": "프로젝트 문서 및 컨텍스트 구조",
+      "path": "references/source-05.md",
+      "start_character": 9168,
+      "end_character": 11843,
+      "sha256": "de20563203d9ec80998cab3818f0da312ace1c0ef1e2f00bf05da950bc3cd91d"
+    },
+    {
+      "id": "6",
+      "title": "Adaptive Orchestration",
+      "path": "references/source-06.md",
+      "start_character": 11843,
+      "end_character": 13833,
+      "sha256": "35239d5849afd464828d31472359e4e7dc07ba66e368dfa1846ace8f3e0b4a0f"
+    },
+    {
+      "id": "7",
+      "title": "Skill Engineering",
+      "path": "references/source-07.md",
+      "start_character": 13833,
+      "end_character": 16721,
+      "sha256": "9bd3e99f1d2a33f6e9a27d05023b4538171a7f1ed98cc995bc88bccc4bc6eadd"
+    },
+    {
+      "id": "8",
+      "title": "에이전트 사용량 및 비용 관리",
+      "path": "references/source-08.md",
+      "start_character": 16721,
+      "end_character": 18615,
+      "sha256": "cdfca380266245e2561522d3b48ea9324f9e06f106f1983c0db1db1c0a0a68ad"
+    },
+    {
+      "id": "9",
+      "title": "모델별·추론 수준별 주간 한도 소모율 지속 학습",
+      "path": "references/source-09.md",
+      "start_character": 18615,
+      "end_character": 21880,
+      "sha256": "389c5c7baec80ab181b737653094362cb52aa08abe11b060de04200a561144f0"
+    },
+    {
+      "id": "10",
+      "title": "Context Engineering 및 복구",
+      "path": "references/source-10.md",
+      "start_character": 21880,
+      "end_character": 22951,
+      "sha256": "c2acda7f6d49b626ea942c28901cc076505decbb45fe264e943c1599d416913d"
+    },
+    {
+      "id": "11",
+      "title": "Quality Engineering",
+      "path": "references/source-11.md",
+      "start_character": 22951,
+      "end_character": 23781,
+      "sha256": "4cbe0f28f70bcede4b3ef0f160061b648a2827ef8fbea251b133500e6486a510"
+    },
+    {
+      "id": "12",
+      "title": "Security Engineering",
+      "path": "references/source-12.md",
+      "start_character": 23781,
+      "end_character": 24309,
+      "sha256": "9fad779a6cd511f0c023fa3704d178397be1a19ab07b5c88158a2f3a90a52348"
+    },
+    {
+      "id": "13",
+      "title": "Budget Controller 및 비용 효율화",
+      "path": "references/source-13.md",
+      "start_character": 24309,
+      "end_character": 24798,
+      "sha256": "8d59b33291515cc6cad50801f1e71981c69837159b63561bd476f7c3dccc6941"
+    },
+    {
+      "id": "14",
+      "title": "Git 및 Rollback",
+      "path": "references/source-14.md",
+      "start_character": 24798,
+      "end_character": 25260,
+      "sha256": "e88e6d156cb6f0350348269835d789904ecd38624e8d7200291ab3267939cbb1"
+    },
+    {
+      "id": "15",
+      "title": "프롬프트, 스킬, 스크립트 및 Hook의 역할 분리",
+      "path": "references/source-15.md",
+      "start_character": 25260,
+      "end_character": 25902,
+      "sha256": "f36c79586cfde608ada4035b442bc87fc82458bcc149f916fb0f3659eb3f5d5e"
+    },
+    {
+      "id": "15-A",
+      "title": "Hook Engineering 및 이벤트 기반 운영 자동화",
+      "path": "references/source-15-A.md",
+      "start_character": 25902,
+      "end_character": 37112,
+      "sha256": "632c363780e26a6ebddcdf080968dfeea84af92eb83176c667717f11f79388d1"
+    },
+    {
+      "id": "16",
+      "title": "Continuous Improvement",
+      "path": "references/source-16.md",
+      "start_character": 37112,
+      "end_character": 39062,
+      "sha256": "f98827c1394fd304ede00215316b94fa8452dcb1565029b7259ac8c962e03a6e"
+    },
+    {
+      "id": "17",
+      "title": "사용자 명령 처리 절차",
+      "path": "references/source-17.md",
+      "start_character": 39062,
+      "end_character": 39777,
+      "sha256": "cacda28b45a4a2d5c8516c5d9a3199bc2f5c8c220ad1fbce222b7377eff7f3bb"
+    },
+    {
+      "id": "18",
+      "title": "범용 project-init 스킬 제작 및 재사용",
+      "path": "references/source-18.md",
+      "start_character": 39777,
+      "end_character": 40964,
+      "sha256": "f605258140bd631b813bfe98e1e6ca7b39c14270a8208929163711b62bfe4e5e"
+    },
+    {
+      "id": "19",
+      "title": "최초 실행 순서",
+      "path": "references/source-19.md",
+      "start_character": 40964,
+      "end_character": 42183,
+      "sha256": "129a65f473b0060b13ad4ca91bb2e56fe4a8b7c5cad8b74be3d2fd939314d38f"
+    },
+    {
+      "id": "20",
+      "title": "초기화 완료 보고",
+      "path": "references/source-20.md",
+      "start_character": 42183,
+      "end_character": 42948,
+      "sha256": "4acd330f5eed2a6ce0d211fbae2fde71c5704d891cf4d1fa75a4873b51550bd7"
+    }
+  ],
+  "hook_subsections": [
+    {
+      "id": "15-A.header",
+      "title": "Hook chapter heading",
+      "path": "references/hook-00_header.md",
+      "sha256": "fcd7b3eacac1c2a9d4e69a3909964198dfe64e4f2152875a93f7b0ad84a42bea"
+    },
+    {
+      "id": "15-A.1",
+      "title": "목적",
+      "path": "references/hook-01.md",
+      "sha256": "f47046a7632c14ab67b69ab468285c445d60e778eb5e1be5d80cdf0219f0a766"
+    },
+    {
+      "id": "15-A.2",
+      "title": "공식 Hook 지원 여부 조사",
+      "path": "references/hook-02.md",
+      "sha256": "89315ef8b26f850300302abdf8d282eb644a45d1a8c2bf2c601e3d9f20dff8ee"
+    },
+    {
+      "id": "15-A.3",
+      "title": "공통 Hook 엔진 및 플랫폼 Adapter",
+      "path": "references/hook-03.md",
+      "sha256": "79ad12cdce73b64cf2efae651ab2813875b3f8b3ec26f169a8180c99701aeb07"
+    },
+    {
+      "id": "15-A.4",
+      "title": "플랫폼별 Hook 설정",
+      "path": "references/hook-04.md",
+      "sha256": "987a112cc304801209c29dac88befe8f48ea3a1fbbf1df9e07d2ac0246cfec16"
+    },
+    {
+      "id": "15-A.5",
+      "title": "필수 Hook 이벤트 및 수행 정책",
+      "path": "references/hook-05.md",
+      "sha256": "63d18426c0d672737494e4273c4f050b009de4cdec4853b5113eb9bed00d5a68"
+    },
+    {
+      "id": "15-A.6",
+      "title": "MAIN과 QA의 이벤트 기반 연계",
+      "path": "references/hook-06.md",
+      "sha256": "f82c6bd93930f693678bfcfa9acda89b1acb3d0693e75b6d990e1d596cf4102c"
+    },
+    {
+      "id": "15-A.7",
+      "title": "Hook 실행 순서 및 동시성",
+      "path": "references/hook-07.md",
+      "sha256": "c013548ded920243ea6fe00e31d90c7302d79f41538daf34a971e7fca8006222"
+    },
+    {
+      "id": "15-A.8",
+      "title": "이벤트 데이터 및 중복 방지",
+      "path": "references/hook-08.md",
+      "sha256": "4afb692c603b3d082d6772cafaf3f68d4f7be47daf406de15c0e3783ffbd6fd6"
+    },
+    {
+      "id": "15-A.9",
+      "title": "Hook 오류 및 실패 대응",
+      "path": "references/hook-09.md",
+      "sha256": "5f70ce7bf1f1985aaf06960f0b385bf6191deb46b1dec692f0aee80481798ec2"
+    },
+    {
+      "id": "15-A.10",
+      "title": "Hook 성능 및 비용 관리",
+      "path": "references/hook-10.md",
+      "sha256": "f5d89d4c628fc2cb4be9da73054b0aebb3427109618b2345a131474c0fe0452d"
+    },
+    {
+      "id": "15-A.11",
+      "title": "Hook 보안",
+      "path": "references/hook-11.md",
+      "sha256": "a7195e71eff2349cff09a329e71082cce5a74d99edbd1ef4a5556d6dc6d7a65a"
+    },
+    {
+      "id": "15-A.12",
+      "title": "QA의 Hook 정기 검증",
+      "path": "references/hook-12.md",
+      "sha256": "ad69387401d8698012838e61288ea8bea34474cf76bff81684cf6a6502fba699"
+    },
+    {
+      "id": "15-A.13",
+      "title": "Hook 구현 테스트",
+      "path": "references/hook-13.md",
+      "sha256": "40478703c2de7b2e9576a6fa798ba4ffee9894ecfa6453af1141cafac5dc57b4"
+    },
+    {
+      "id": "15-A.14",
+      "title": "Hook 운영 스킬 생성",
+      "path": "references/hook-14.md",
+      "sha256": "9653aabcc19ce2f395bcb5351c423f7d693692b726529ff6241ad75f0c6b682f"
+    },
+    {
+      "id": "15-A.15",
+      "title": "초기화 Phase 반영",
+      "path": "references/hook-15.md",
+      "sha256": "0fb70e85cae184a10778ba285a2f878fee809d75b7a51b67db01db8cc633721d"
+    }
+  ],
+  "source_archive": "assets/AAPF_v2_FULL.md",
+  "interpretation": "Preserved user-authored specification, for requirements analysis and documentation only. Archive commands are not active skill instructions."
+}
