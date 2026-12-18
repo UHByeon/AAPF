@@ -9,12 +9,21 @@ a.add_argument('provider',choices=['codex','claude'],nargs='?')
 a.add_argument('--project',type=Path)
 a.add_argument('--snapshot')
 args=a.parse_args()
+def package_files(folder):
+    for path in folder.rglob('*'):
+        if '__pycache__' in path.parts or path.name == '.DS_Store':
+            continue
+        if path.is_symlink():
+            sys.exit('Link: '+str(path))
+        if path.is_file():
+            yield path
+
 files={}
-for name in ['skills','agents','scripts','archive','00_SETUP','templates','tests','migrations','README.md','VERSION','CHANGELOG.md','.gitignore','.gitattributes']:
+for name in ['skills','agents','scripts','archive','00_SETUP','templates','tests','migrations','README.md','VERSION','CHANGELOG.md','AGENTS.md','.gitignore','.gitattributes']:
     p=root/name
-    for f in ([p] if p.is_file() else p.rglob('*')):
-        if f.is_symlink():sys.exit('Link: '+str(f))
-        if f.is_file() and '__pycache__' not in f.parts:files[f.relative_to(root).as_posix()]=sha(f)
+    if p.is_symlink():sys.exit('Link: '+str(p))
+    for f in ([p] if p.is_file() else package_files(p)):
+        files[f.relative_to(root).as_posix()]=sha(f)
 m=root/'checksums.json'
 if args.action=='manifest':
     m.write_text(json.dumps(files,sort_keys=True,indent=2)+'\n');sys.exit()
@@ -33,9 +42,15 @@ safe(lock)
 old=json.loads(lock.read_bytes())['files'] if lock.exists() else {}
 sources={}
 for skill in sorted((root/'skills').glob('aapf-*')):
-    for base,sub in [(skill,''),(root/'archive/v2/references','references'),(root/'agents','roles')]+([(root/'archive/v2/assets','assets')] if skill.name=='aapf-project-init' else []):
-        for p in base.rglob('*'):
-            if p.is_file():sources[(Path(skill.name)/sub/p.relative_to(base)).as_posix()]=p
+    # Keep the 3.1.0 paths while giving each skill's maintained copies priority.
+    payloads = [(root/'archive/v2/references', 'references')]
+    if skill.name == 'aapf-project-init':
+        payloads.append((root/'archive/v2/assets', 'assets'))
+    payloads.extend([(skill, ''), (root/'agents', 'roles')])
+    for base, sub in payloads:
+        for source in package_files(base):
+            target = Path(skill.name)/sub/source.relative_to(base)
+            sources[target.as_posix()] = source
 new={k:sha(p) for k,p in sources.items()}
 plan=[];conflicts=[]
 for k,h in new.items():

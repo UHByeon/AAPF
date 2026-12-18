@@ -1,12 +1,15 @@
 ---
 name: aapf-hooks
-description: AAPF v3 Hook 설계와 검증 요청에 사용한다.
+description: AAPF Hook Engineering에서 공식 이벤트 지원 확인, Dispatcher·Adapter·Handler 설계, 프로젝트 등록·호환성·검증·복구를 다룬다. 활성 상태는 호스트의 실제 설정과 동작으로 확인한다.
 ---
 
-# Hook 설계와 검증
-지원 이벤트, 기존 설정, 권한, 중복과 재진입 방지, 실패 복구를 확인한다. 필요한 hook-NN 참조 절만 읽는다. 등록과 실제 이벤트 테스트를 구분한다.
+# AAPF Hook Engineering
 
-필요할 때만 references/ 아래에서 source-1.md source-5.md 참조.
+**입력**은 플랫폼·버전, 프로젝트 루트, 기존 Hook과 신뢰·권한 상태, 처리할 실제 이벤트와 요구사항이다. 프로젝트의 `.ops/aapf/START.md`, `manifest.json`, `INDEX.md`, 루트의 `STATE.md`와 활성 `TASKS.md`를 확인한다. 프로젝트 목차 또는 [공통 목차](references/INDEX.md)에서 **15-A.1~15-A.15 및 15-A.5의 A~M** 중 필요한 원문을 찾는다. 전체 설계 검토에는 이 범위 전체와 12·15장을 사용한다. [호환성 기록](references/COMPATIBILITY.md)의 근거와 현재 공식 문서를 확인한다.
 
-## 3.1 우선 규칙
-MAIN 아래에만 WORKER를 둔다. PROJECT-QA와 WIKI-AGENT는 독립 역할이다. 중앙 QA는 AAPF 원본만 개선한다. Wiki 제출은 WIKI-AGENT에 요청한다. 버전 변경 전 GitHub 백업과 원격 SHA 검증은 필수다. v2 참조 중 충돌하는 역할 정책은 위 규칙으로 대체한다. 실행 증거가 없는 기능은 미검증으로 기록한다.
+상태나 경로 확인만 요청한 경우 확인 가능한 상태와 적용 절만 답한다.
+1. 지원 이벤트, 입력·출력·승인 형식, 범위와 Orca·공급자 설정의 충돌을 조사한다. 이벤트별 실제 지원과 수동 대체·관측 한계를 기록한다.
+2. 원문에 따라 Dispatcher·Adapter·Handler의 책임과 정규화, 순서·동시성, 중복 제거, 종료 및 중단 상태, MAIN–PROJECT-QA 연계, 재실행 상한을 정한다. 오류 정책·복구, 최소 권한과 비밀정보 처리, 지연·비용 측정까지 적용한다.
+3. 실제 등록은 프로젝트 초기화에서 공식 지원과 권한·기존 설정을 검증하고 승인된 범위에서 진행한다. 변경 기록과 복구 경로를 남긴다. 격리 테스트와 실제 새 세션 검증을 구분하고 PROJECT-QA에 프로젝트 검증을 요청한다. 버전 업데이트에 수반되는 Hook 변경은 `aapf-version-control`과 `aapf-update`의 원격 복구 지점 검증을 먼저 거친다.
+
+이벤트별 지원 근거, 구성 및 검증 결과, 오류·복구와 미검증 항목을 기록하면 완료다.

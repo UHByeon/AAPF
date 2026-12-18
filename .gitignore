@@ -3,3 +3,7 @@ __pycache__/
 .env*
 *.local.json
 .ops/
+/.agents/aapf.lock.json
+/.agents/skills/aapf-*/
+/.claude/aapf.lock.json
+/.claude/skills/aapf-*/

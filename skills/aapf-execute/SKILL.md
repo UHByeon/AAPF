@@ -1,15 +1,18 @@
 ---
 name: aapf-execute
-description: AAPF v3 승인 업무 실행 요청에 사용한다.
+description: AAPF MAIN이 사용자 명령을 계획·실행·검증하고 결과를 통합할 때 사용한다. 작업 의존성, 모델·추론 설정, 단일 및 멀티 에이전트, 파일 충돌, Budget Controller, Git·Rollback 및 종료 기록을 포함한다.
 ---
 
-# 승인 업무 실행
-MAIN은 현재 목표와 승인 범위를 확인한다. 지식이 필요하면 aapf-knowledge를 사용한다. 의존성과 비용에 따라 작업 방식을 선택하고 허용된 경우만 위임한다. 결과 테스트, 필요시 독립 검증, 상태 갱신과 aapf-usage 보고를 수행한다.
+# AAPF MAIN 실행
 
-필요할 때만 references/ 아래에서 source-0.md source-6.md source- .md source-1.md source-1.md source- .md source-1.md source-2.md source- .md source-1.md source-3.md source- .md source-1.md source-4.md source- .md source-1.md source-7.md 참조.
+**입력**은 사용자 작업, 승인된 Intent·SPEC·PLAN, 실행 권한, 작업 자원이다. 프로젝트의 `.ops/aapf/START.md`, `manifest.json`, `INDEX.md`, 루트의 `STATE.md` 및 활성 `TASKS.md`를 확인한다. 프로젝트 목차 또는 [공통 목차](references/INDEX.md)에서 해당 원문 절을 찾는다.
 
+현재 GUI 채팅을 MAIN으로 유지하고 `roles/MAIN.md`의 역할을 적용한다. MAIN이 WORKER를 직접 지휘한다. 프로젝트 검증과 Wiki 접수는 각각 독립 PROJECT-QA와 WIKI-AGENT에 요청한다. 배포 원본 개선 검증은 AAPF 개발 프로젝트의 CENTRAL-QA에 요청한다. 이 역할 배치가 원문 역할과 충돌하면 현재 배치를 적용한다.
 
-현재 GUI 채팅을 유지한다. grill-me 기획, 실행 계획, 위임 범위·예산·검증 기준을 정한다. WORKER만 직접 지휘한다. QA와 Wiki 담당에게는 검증 또는 접수를 요청한다.
+상태나 경로 확인만 요청한 경우 확인 가능한 상태와 적용 절만 답한다.
+1. 17장의 사용자 명령 처리 절차 전체를 적용한다. 4장에 따라 기존 Intent와 grill-me 사용 결정을 확인하고, 변경이 필요하면 `aapf-intent`로 연결한다. 작업 전 8~9장의 공급자별 시작 사용량·한도 관측을 시작한다.
+2. 2·6장의 실행 방식 기준으로 의존성과 병렬 가능 구간을 분석하고 단일·순차·병렬·멀티 에이전트와 모델·추론 수준을 고른다. 하위 작업마다 입출력, 담당 파일, 통합 책임을 정한다. 12~14장에 따라 권한, 예산, 동시 수정 방지, 체크포인트와 복구 기준을 적용한다.
+3. 결과를 통합하고 11장의 Quality Gate와 필요한 독립 검증을 수행한다. `STATE.md`, `TASKS.md`, `DECISIONS.md`, `HANDOFF.md`와 체크포인트에 실제 결과와 미완료 항목을 갱신한다. 기존 지식이 필요하면 `aapf-knowledge`를 사용하고 Raw 제출은 WIKI-AGENT에 요청한다.
+4. 종료 전에 `aapf-usage` 또는 8~9장의 절차로 종료 데이터, 중복 제거 집계, 공급자별 보고 및 모델·추론 수준별 한도 추정을 연결한다.
 
-## 3.1 우선 규칙
-MAIN 아래에만 WORKER를 둔다. PROJECT-QA와 WIKI-AGENT는 독립 역할이다. 중앙 QA는 AAPF 원본만 개선한다. Wiki 제출은 WIKI-AGENT에 요청한다. 버전 변경 전 GitHub 백업과 원격 SHA 검증은 필수다. v2 참조 중 충돌하는 역할 정책은 위 규칙으로 대체한다. 실행 증거가 없는 기능은 미검증으로 기록한다.
+요청 결과와 검증 증거, 복구 지점, 미결 사항 및 사용량이 확인되면 완료다.
