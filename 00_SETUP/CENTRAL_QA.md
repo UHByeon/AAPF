@@ -4,7 +4,7 @@
 
 ## 관리 프로젝트 설정
 
-Git 외부에 별도 디렉터리 세 개를 사용한다. 설정은 스케줄러에서 읽기 전용으로 사용하고, 상태에는 실행·수집·보고 기록을 둔다. Inbox는 등록된 프로젝트의 표준화한 내보내기 전용이다.
+Git 저장소와 AAPF 프로젝트 외부에 전용 경로를 사용한다. 설정은 스케줄러에서 읽기 전용으로 사용하고, 상태에는 실행·수집·보고 기록을 둔다. Inbox는 등록된 프로젝트의 표준화한 내보내기 전용이다.
 
 ```sh
 python3 scripts/central_qa.py --state "$STATE" --config "$CONFIG" init --drop "$DROP"
@@ -25,7 +25,7 @@ python3 scripts/centralqa/host.py --state "$STATE" --config "$CONFIG" run six-ho
 | 종합 QA와 개선 후보 | 일요일 09:00 |
 | 월간 추세와 구조·복구 검토 자료 | 매월 1일 09:00 |
 
-실행기는 하나의 잠금과 예약 슬롯별 기록을 사용한다. 누락된 슬롯은 최근 62일에서 다음 기동에 확인하며 한 기동당 최대 네 건을 처리한다. 부분 실패나 일시 실패는 5분과 30분 뒤 재시도한다. 상태에는 `runs.jsonl`, `reports/`, `alerts.json`이 생성된다. 알림 파일에는 중요 항목과 중복 방지 키가 저장된다. 자동 수집은 LLM을 실행하지 않는다. 후보 차이, 비용 및 적용 결정을 확정하기 전에 CENTRAL-QA가 공식 원문을 검토한다.
+실행기는 하나의 잠금과 예약 슬롯별 기록을 사용한다. 누락된 슬롯은 최근 62일에서 다음 기동에 확인하며 한 기동당 최대 네 건을 처리한다. 부분 실패나 일시 실패는 5분과 30분 뒤 재시도한다. 상태에는 `runs.jsonl`, `reports/`, `alerts.json`이 생성된다. macOS 호스트는 중요 항목의 범주만 로컬 알림 센터에 보내고 성공한 중복 방지 키를 `notifications.json`에 남긴다. 자동 수집은 LLM을 실행하지 않는다. 후보 차이, 비용 및 적용 결정을 확정하기 전에 CENTRAL-QA가 공식 원문을 검토한다.
 
 원문 검토 결과는 `record-review`에 로컬 JSON을 넘겨 저장한다. 수집 결과의 `source_id`, `url`, `revision`과 함께 `summary`, `aapf_difference`, `applicability`, `expected_benefit`, `usage_cost_impact`, `security_risk`, `compatibility`, `priority`, `decision`, `rationale`을 기록한다. 우선순위는 `low`, `normal`, `high`, `critical` 중 하나이며 결정은 `propose`, `defer`, `reject`, `applied` 중 하나다.
 

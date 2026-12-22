@@ -27,6 +27,10 @@ RUN_TIMEOUT_SECONDS = 480
 HOST_LOG_MAX_BYTES = 262144
 HOST_LOG_ENTRY_MAX_BYTES = 16384
 CA_BUNDLE = Path("/private/etc/ssl/cert.pem")
+IMPORTANT_ALERTS = {
+    "자동화 반복 실패", "자동화 반복 중단", "중요 자료 확인", "프로젝트 업데이트 검토",
+    "신규 버전 배포 완료",
+}
 
 
 def sandbox_string(path: Path) -> str:
@@ -136,6 +140,56 @@ def tick_has_work(output: str) -> bool:
     return not isinstance(data, dict) or bool(data.get("runs") or data.get("remaining_due"))
 
 
+def read_alert_file(path: Path) -> dict:
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return {}
+    with os.fdopen(fd, "rb") as stream:
+        details = os.fstat(stream.fileno())
+        if not stat.S_ISREG(details.st_mode) or details.st_nlink != 1 or details.st_size > 4 * 1024**2:
+            raise ValueError("Invalid local alert file")
+        data = json.load(stream)
+    if not isinstance(data, dict):
+        raise ValueError("Invalid local alert object")
+    return data
+
+
+def local_notification(reason: str) -> bool:
+    program = """on run argv
+        display notification ((item 1 of argv) & " — 로컬 보고서를 확인하세요.") with title "AAPF CENTRAL-QA"
+    end run"""
+    result = subprocess.run(["/usr/bin/osascript", "-e", program, "--", reason],
+                            capture_output=True, timeout=12, env={"PATH": "/usr/bin:/bin"})
+    return result.returncode == 0
+
+
+def deliver_alerts(state: Path) -> int:
+    alerts = read_alert_file(state / "alerts.json")
+    receipt = state / "notifications.json"
+    delivered = read_alert_file(receipt)
+    sent = 0
+    for key, item in alerts.items():
+        if key in delivered or not isinstance(item, dict) or item.get("reason") not in IMPORTANT_ALERTS:
+            continue
+        if not local_notification(item["reason"]):
+            append_log(state, "host.stderr.log", "CENTRAL-QA local notification was refused.\n")
+            break
+        delivered[key] = True
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=state, delete=False) as staged:
+            temporary = Path(staged.name)
+            try:
+                json.dump(delivered, staged)
+                staged.close()
+                os.replace(temporary, receipt)
+            finally:
+                temporary.unlink(missing_ok=True)
+        sent += 1
+        if sent == 4:
+            break
+    return sent
+
+
 def run_sandbox(state: Path, config: Path, drop: Path, *arguments: str, scheduled=False) -> int:
     command = sandbox_command(state, config, drop, *arguments)
     with subprocess.Popen(command, cwd=state, env=private_environment(state), start_new_session=True,
@@ -181,6 +235,12 @@ def private_owner(path: Path) -> None:
         raise ValueError(f"Path must be owned by the current user and not writable by others: {path}")
 
 
+def outside_project(path: Path) -> None:
+    for ancestor in (path, *path.parents):
+        if any(os.path.lexists(ancestor / marker) for marker in (".git", ".ops/aapf/manifest.json")):
+            raise ValueError(f"CENTRAL-QA host data must be outside project directories: {path}")
+
+
 def load_paths(state: Path, config: Path) -> tuple[Path, Path, Path]:
     state = absolute(state)
     config = absolute(config)
@@ -189,9 +249,11 @@ def load_paths(state: Path, config: Path) -> tuple[Path, Path, Path]:
     private_owner(config)
     settings = json.loads(config.read_bytes())
     drop = absolute(Path(settings["drop_dir"]))
+    for path in (state, config, drop):
+        outside_project(path)
     if user_home().is_relative_to(state) or REPO.is_relative_to(state):
         raise ValueError("State must be a dedicated directory with no project source or home inside it")
-    if overlaps(state, REPO / "scripts") or config.is_relative_to(state) or overlaps(state, drop):
+    if overlaps(state, REPO) or config.is_relative_to(state) or overlaps(state, drop):
         raise ValueError("Config, metric export and package code must be outside writable state")
     if REPO.is_relative_to(drop) or user_home().is_relative_to(drop):
         raise ValueError("Use a dedicated metrics export directory")
@@ -306,7 +368,7 @@ def main() -> int:
     parser.add_argument("--state", required=True, type=Path)
     parser.add_argument("--config", required=True, type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("prepare", "install", "inspect", "uninstall", "tick"):
+    for command in ("prepare", "install", "inspect", "uninstall", "tick", "notify"):
         commands.add_parser(command)
     runner = commands.add_parser("run")
     runner.add_argument("job")
@@ -320,8 +382,14 @@ def main() -> int:
         if args.command in {"tick", "run"}:
             scheduled = args.command == "tick"
             job = ["tick"] if scheduled else ["run", args.job]
-            return run_sandbox(state, config, drop, str(REPO / "scripts/central_qa.py"),
-                               "--state", str(state), "--config", str(config), *job, scheduled=scheduled)
+            status = run_sandbox(state, config, drop, str(REPO / "scripts/central_qa.py"),
+                                 "--state", str(state), "--config", str(config), *job, scheduled=scheduled)
+            if scheduled and status == 0:
+                deliver_alerts(state)
+            return status
+        if args.command == "notify":
+            print(json.dumps({"accepted": deliver_alerts(state)}))
+            return 0
         if args.command == "install":
             result = install(state, config, drop, path)
         elif args.command == "uninstall":

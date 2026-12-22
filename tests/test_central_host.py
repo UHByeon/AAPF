@@ -77,6 +77,30 @@ class HostTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "No unsandboxed run"):
                 host.sandbox_command(self.state, self.config, self.drop, "-c", "raise SystemExit(1)")
 
+    def test_host_data_rejects_project_paths(self):
+        project = self.root / "other project"
+        project.mkdir()
+        (project / ".git").write_text("gitdir: relative fixture")
+        with self.assertRaisesRegex(ValueError, "outside project directories"):
+            host.load_paths(project / "empty state", self.config)
+        with self.assertRaisesRegex(ValueError, "outside project directories"):
+            host.load_paths(ROOT / "tests", self.config)
+        drop = project / "metrics"
+        drop.mkdir()
+        self.config.write_text(json.dumps({"drop_dir": str(drop)}))
+        with self.assertRaisesRegex(ValueError, "outside project directories"):
+            host.load_paths(self.state, self.config)
+
+    def test_notifies_only_important_alerts_once(self):
+        (self.state / "alerts.json").write_text(json.dumps({
+            "one": {"reason": "프로젝트 업데이트 검토", "details": {"private": "do not send"}},
+            "ordinary": {"reason": "정기 작업 완료"},
+        }))
+        with patch.object(host, "local_notification", return_value=True) as notify:
+            self.assertEqual(host.deliver_alerts(self.state), 1)
+            self.assertEqual(host.deliver_alerts(self.state), 0)
+            notify.assert_called_once_with("프로젝트 업데이트 검토")
+
     @unittest.skipUnless(sys.platform == "darwin" and host.SANDBOX.is_file(), "requires sandbox-exec")
     def test_actual_read_write_and_network_boundaries(self):
         metric = self.drop / "metric.json"
