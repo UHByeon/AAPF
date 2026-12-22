@@ -1,0 +1,135 @@
+import json
+import os
+from pathlib import Path
+import plistlib
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from centralqa import host
+
+
+class HostTest(unittest.TestCase):
+    def setUp(self):
+        fixture = TemporaryDirectory()
+        self.addCleanup(fixture.cleanup)
+        self.root = Path(fixture.name).resolve()
+        self.state = self.root / "private state"
+        self.drop = self.root / "read-only metrics"
+        self.config = self.root / "central config.json"
+        self.state.mkdir(mode=0o700)
+        self.drop.mkdir(mode=0o700)
+        self.config.write_text(json.dumps({"drop_dir": str(self.drop)}), encoding="utf-8")
+
+    def test_launchd_plist(self):
+        plist = plistlib.loads(plistlib.dumps(host.launch_agent(self.state, self.config)))
+        self.assertEqual(plist["Label"], host.label())
+        self.assertTrue(plist["RunAtLoad"])
+        self.assertEqual(plist["StartInterval"], 60)
+        self.assertEqual(plist["WorkingDirectory"], str(self.state))
+        self.assertEqual(plist["ProgramArguments"][-5:], [
+            "--state", str(self.state), "--config", str(self.config), "tick",
+        ])
+        with patch.dict(os.environ, {"GH_TOKEN": "fake", "HTTPS_PROXY": "fake", "PYTHONTZPATH": str(self.root)}):
+            environment = host.private_environment(self.state)
+        self.assertEqual(environment["HOME"], "/var/empty")
+        self.assertNotIn("GH_TOKEN", environment)
+        self.assertNotIn("HTTPS_PROXY", environment)
+        self.assertNotIn(str(self.root), environment["PYTHONTZPATH"])
+
+    def test_config_and_drop_cannot_be_in_writable_state(self):
+        self.assertEqual(host.load_paths(self.state, self.config), (self.state, self.config, self.drop))
+        self.config.write_text(json.dumps({"drop_dir": str(self.state)}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "outside writable state"):
+            host.load_paths(self.state, self.config)
+        linked = self.root / "linked state"
+        linked.symlink_to(self.state, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            host.load_paths(linked, self.config)
+
+    def test_log_is_bounded_and_does_not_follow_links(self):
+        outside = self.root / "unrelated"
+        outside.write_bytes(b"untouched")
+        logfile = self.state / "host.stdout.log"
+        logfile.symlink_to(outside)
+        with self.assertRaises(OSError):
+            host.append_log(self.state, logfile.name, "test\n")
+        logfile.unlink()
+        os.link(outside, logfile)
+        with self.assertRaisesRegex(ValueError, "Invalid scheduler log"):
+            host.append_log(self.state, logfile.name, "test\n")
+        self.assertEqual(outside.read_bytes(), b"untouched")
+        logfile.unlink()
+        logfile.write_bytes(b"x" * host.HOST_LOG_MAX_BYTES)
+        host.append_log(self.state, logfile.name, "after rotation\n")
+        self.assertEqual(logfile.read_text(), "after rotation\n")
+        self.assertFalse(host.tick_has_work('{"runs": [], "remaining_due": 0}'))
+        self.assertTrue(host.tick_has_work('{"runs": [{"job": "weekly"}]}'))
+
+    def test_unsupported_host_fails_closed(self):
+        with patch.object(host.sys, "platform", "unsupported"):
+            with self.assertRaisesRegex(ValueError, "No unsandboxed run"):
+                host.sandbox_command(self.state, self.config, self.drop, "-c", "raise SystemExit(1)")
+
+    @unittest.skipUnless(sys.platform == "darwin" and host.SANDBOX.is_file(), "requires sandbox-exec")
+    def test_actual_read_write_and_network_boundaries(self):
+        metric = self.drop / "metric.json"
+        metric.write_bytes(b"allowed metric")
+        unrelated = self.root / "unrelated credentials"
+        unrelated.write_bytes(b"must not read or modify")
+        link = self.drop / "link"
+        link.symlink_to(unrelated)
+        script = """
+import errno, os, socket, ssl, sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+
+def denied(action):
+    try:
+        action()
+    except PermissionError as err:
+        assert err.errno in {errno.EACCES, errno.EPERM}
+    else:
+        raise AssertionError('sandbox unexpectedly permitted operation')
+
+
+config, metric, unrelated, link = map(Path, sys.argv[1:5])
+assert config.read_text().startswith('{')
+assert metric.read_bytes() == b'allowed metric'
+assert Path(sys.argv[5]).read_text().strip()
+assert ZoneInfo('Asia/Seoul')
+assert ssl.create_default_context().get_ca_certs()
+assert 'GH_TOKEN' not in os.environ
+denied(unrelated.read_bytes)
+denied(link.read_bytes)
+denied(lambda: unrelated.write_bytes(b'oops'))
+denied(lambda: metric.write_bytes(b'oops'))
+denied(lambda: config.write_bytes(b'oops'))
+with socket.socket() as client:
+    denied(lambda: client.connect(('127.0.0.1', int(sys.argv[6]))))
+Path('status.json').write_bytes(b'allowed state')
+"""
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            port = str(listener.getsockname()[1])
+            command = host.sandbox_command(
+                self.state, self.config, self.drop, "-c", script,
+                str(self.config), str(metric), str(unrelated), str(link), str(ROOT / "VERSION"), port,
+            )
+            result = subprocess.run(command, cwd=self.state, env=host.private_environment(self.state),
+                                    capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.state / "status.json").read_bytes(), b"allowed state")
+        self.assertEqual(unrelated.read_bytes(), b"must not read or modify")
+
+
+if __name__ == "__main__":
+    unittest.main()

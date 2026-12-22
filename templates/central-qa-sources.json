@@ -1,0 +1,154 @@
+{
+  "sources": [
+    {
+      "id": "codex-releases",
+      "kind": "github",
+      "url": "https://api.github.com/repos/openai/codex/releases?per_page=6",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "claude-updates",
+      "kind": "rss",
+      "url": "https://claude.com/changelog/rss.xml",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "claude-code-releases",
+      "kind": "github",
+      "url": "https://api.github.com/repos/anthropics/claude-code/releases?per_page=6",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "orca-releases",
+      "kind": "github",
+      "url": "https://api.github.com/repos/stablyai/orca/releases?per_page=6",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "codex-skills-docs",
+      "kind": "docs",
+      "url": "https://learn.chatgpt.com/docs/build-skills.md",
+      "title": "Build skills in Codex",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "claude-hooks-docs",
+      "kind": "docs",
+      "url": "https://code.claude.com/docs/en/hooks.md",
+      "title": "Claude Code hooks reference",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "orca-orchestration-docs",
+      "kind": "docs",
+      "url": "https://orca.dev/docs/cli/orchestration",
+      "title": "Orca orchestration",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "orca-automation-docs",
+      "kind": "docs",
+      "url": "https://orca.dev/docs/cli/automations",
+      "title": "Orca scheduled automations",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "arxiv-ai",
+      "kind": "arxiv",
+      "url": "https://rss.arxiv.org/rss/cs.AI",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "arxiv-software-engineering",
+      "kind": "arxiv",
+      "url": "https://rss.arxiv.org/rss/cs.SE",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "github-superpowers",
+      "kind": "github",
+      "url": "https://api.github.com/repos/obra/superpowers/releases?per_page=4",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "github-vercel-skills",
+      "kind": "github",
+      "url": "https://api.github.com/repos/vercel-labs/skills/releases?per_page=4",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "openai-api-changelog",
+      "kind": "docs",
+      "url": "https://developers.openai.com/api/docs/changelog.md",
+      "title": "OpenAI API changelog",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "agent-skills-specification",
+      "kind": "docs",
+      "url": "https://agentskills.io/specification.md",
+      "title": "Agent Skills specification",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "mcp-specification",
+      "kind": "docs",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28.md",
+      "title": "Model Context Protocol specification (2026-07-28)",
+      "modes": [
+        "research"
+      ]
+    },
+    {
+      "id": "mcp-releases",
+      "kind": "github",
+      "url": "https://api.github.com/repos/modelcontextprotocol/modelcontextprotocol/releases?per_page=4",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    },
+    {
+      "id": "aapf-main-version",
+      "kind": "version",
+      "url": "https://raw.githubusercontent.com/UHByeon/AAPF/refs/heads/main/VERSION",
+      "modes": [
+        "six-hour",
+        "research"
+      ]
+    }
+  ]
+}
