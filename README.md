@@ -1,6 +1,6 @@
 # AAPF
 
-**Adaptive Agent Project Framework** · `3.1.1` · Codex / Claude Code · Python 3.9+
+**Adaptive Agent Project Framework** · `3.2.0` · Codex / Claude Code · Python 3.9+
 
 AI 에이전트와 함께하는 프로젝트에서 **무엇을 결정했고, 어디까지 진행했으며, 다음에 무엇을 검증할지** 기록하는 운영 프레임워크입니다. Orca에서 여러 프로젝트를 관리할 때 프로젝트마다 다른 스킬 버전과 작업 상태를 유지할 수 있습니다.
 
@@ -49,6 +49,8 @@ Claude Code는 세 명령의 `codex`를 `claude`로 바꾸세요. Windows에서 
 [AAPF 관리 프로젝트의 CENTRAL-QA](agents/CENTRAL-QA.md)는 공식 발표와 연구를 검토하고 공통 스킬을 개선합니다. 각 프로젝트의 적용 시점은 해당 PROJECT-QA가 관리합니다.
 
 예를 들어 기능 개발을 중단했다가 다시 시작하면 MAIN이 저장한 결정과 남은 작업을 확인합니다. PROJECT-QA는 완료 기준에 맞춰 결과를 검증하고, WIKI-AGENT는 다른 프로젝트에서 재사용할 만한 교훈을 선별합니다. Wiki 쓰기 권한이 없는 프로젝트에서는 보완 요청만 남깁니다.
+
+[Wiki 자동 선별 설정과 예시](skills/aapf-knowledge/RAW.md) · 프로젝트 결정과 생산 지식을 분리합니다. 기본은 로컬 검사이며 승인된 비공개 Vault에만 접수 PR을 생성합니다.
 
 ## 작업별 스킬
 
