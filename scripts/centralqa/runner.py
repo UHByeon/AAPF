@@ -10,6 +10,7 @@ import tempfile
 from zoneinfo import ZoneInfo
 
 from . import metrics, sources
+from .paths import validate_layout
 
 
 KST = ZoneInfo("Asia/Seoul")
@@ -40,7 +41,7 @@ def write_json(path, value):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                                         delete=False) as stream:
+                                         prefix=".aapf-", delete=False) as stream:
             temporary = Path(stream.name)
             json.dump(value, stream, ensure_ascii=False, indent=2)
             stream.write("\n")
@@ -92,21 +93,19 @@ def deadline(seconds):
 
 
 def initialize(state, config_path, drop, root):
-    if drop == state or state in drop.parents or drop in state.parents:
-        raise ValueError("the metrics inbox and writable state must be separate")
-    if config_path == state or state in config_path.parents or drop in config_path.parents:
-        raise ValueError("configuration must be outside the writable state and metrics inbox")
+    state, config_path, drop = validate_layout(state, config_path, drop, root)
     if config_path.exists():
         raise FileExistsError("local configuration already exists")
-    for directory in (state, drop, config_path.parent):
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     config = {
         "timezone": "Asia/Seoul", "drop_dir": str(drop), "projects": {},
         "aapf_version": (root / "VERSION").read_text(encoding="utf-8").strip(),
         "sources": read_json(root / "templates/central-qa-sources.json")["sources"],
         "release_policy": "review-required", "recovery_verified_at": None,
     }
-    with config_path.open("x", encoding="utf-8") as stream:
+    for directory in (state, drop, config_path.parent):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
         json.dump(config, stream, ensure_ascii=False, indent=2)
         stream.write("\n")
     return {"configured": True, "registered_projects": 0}

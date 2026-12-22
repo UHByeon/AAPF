@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import signal
 import stat
 import subprocess
@@ -17,6 +18,11 @@ from tempfile import NamedTemporaryFile
 
 if os.name == "posix":
     import pwd
+
+if __package__:
+    from .paths import outside_project, validate_layout
+else:
+    from paths import outside_project, validate_layout
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -70,18 +76,43 @@ def python_paths() -> tuple[Path, set[Path], set[Path]]:
     return executable, executables, literals
 
 
+def metric_paths(config: Path, drop: Path) -> set[Path]:
+    settings = json.loads(config.read_bytes())
+    result = set()
+    for alias, project in settings.get("projects", {}).items():
+        if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", alias) or len(alias) > 32:
+            raise ValueError("Invalid metric directory alias")
+        if project.get("enabled") is True:
+            result.add(outside_project(drop / alias))
+    return result
+
+
+def metric_rule(path: Path) -> str:
+    # Use character classes for metacharacters so space and dash remain literal.
+    literals = {char: f"[{char}]" for char in ".*+?(){}|^$[]"}
+    literals["^"] = "[\\^]"
+    literals["]"] = "[]]"
+    literals["\\"] = "[\\\\]"
+    directory = "".join(literals.get(char, char) for char in str(path))
+    digit = "[0-9a-f]"
+    event = "-".join((digit * 8, digit * 4, "4" + digit * 3,
+                      "[89ab]" + digit * 3, digit * 12)) + "[.]json"
+    return f'(allow file-read* (regex #{json.dumps("^" + directory + "/" + event + "$", ensure_ascii=False)}))'
+
+
 def sandbox_profile(state: Path, config: Path, drop: Path) -> str:
     _, executables, python_libraries = python_paths()
+    metric_directories = metric_paths(config, drop)
     literals = {
         Path("/"), Path("/dev/null"), Path("/dev/urandom"),
         CA_BUNDLE, Path("/private/etc/hosts"), Path("/private/etc/resolv.conf").resolve(),
         REPO / "VERSION", REPO / "scripts", REPO / "scripts/central_qa.py", config,
-    } | executables | python_libraries | set(drop.parents) | set(state.parents)
+    } | executables | python_libraries | set(drop.parents) | set(state.parents) | metric_directories | {drop}
     subpaths = {
         Path("/System/Library"), Path("/usr/lib"),
         Path("/System/Cryptexes/OS/System/Library/dyld").resolve(),
         Path(sysconfig.get_path("stdlib")).resolve(),
-        REPO / "scripts/centralqa", state, drop,
+        REPO / "scripts/centralqa", state,
     } | timezone_paths()
     parents = {parent for path in literals | subpaths for parent in path.parents} | {
         Path("/var"), Path("/etc"), Path("/usr/share/zoneinfo"),
@@ -91,6 +122,7 @@ def sandbox_profile(state: Path, config: Path, drop: Path) -> str:
         "(deny default)",
         path_rules("process-exec", executables, set()),
         path_rules("file-read*", literals, subpaths),
+        *(metric_rule(path) for path in sorted(metric_directories)),
         path_rules("file-read-metadata", parents, set()),
         path_rules("file-write*", set(), {state}),
         '(allow sysctl-read)',
@@ -165,6 +197,22 @@ def local_notification(reason: str) -> bool:
 
 
 def deliver_alerts(state: Path) -> int:
+    import fcntl
+
+    fd = os.open(state / "notifications.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK,
+                 0o600)
+    with os.fdopen(fd, "rb") as lock:
+        details = os.fstat(lock.fileno())
+        if not stat.S_ISREG(details.st_mode) or details.st_nlink != 1:
+            raise ValueError("Invalid local notifications lock")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 0
+        return deliver_pending_alerts(state)
+
+
+def deliver_pending_alerts(state: Path) -> int:
     alerts = read_alert_file(state / "alerts.json")
     receipt = state / "notifications.json"
     delivered = read_alert_file(receipt)
@@ -176,7 +224,7 @@ def deliver_alerts(state: Path) -> int:
             append_log(state, "host.stderr.log", "CENTRAL-QA local notification was refused.\n")
             break
         delivered[key] = True
-        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=state, delete=False) as staged:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=state, prefix=".aapf-", delete=False) as staged:
             temporary = Path(staged.name)
             try:
                 json.dump(delivered, staged)
@@ -217,44 +265,19 @@ def run_sandbox(state: Path, config: Path, drop: Path, *arguments: str, schedule
     return status
 
 
-def absolute(path: Path) -> Path:
-    if not path.is_absolute():
-        raise ValueError(f"Use an absolute path: {path}")
-    if path.is_symlink():
-        raise ValueError(f"Use an explicit path rather than a symlink: {path}")
-    return path.resolve()
-
-
-def overlaps(first: Path, second: Path) -> bool:
-    return first.is_relative_to(second) or second.is_relative_to(first)
-
-
 def private_owner(path: Path) -> None:
     details = path.stat()
     if os.name == "posix" and (details.st_uid != os.getuid() or details.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
         raise ValueError(f"Path must be owned by the current user and not writable by others: {path}")
 
 
-def outside_project(path: Path) -> None:
-    for ancestor in (path, *path.parents):
-        if any(os.path.lexists(ancestor / marker) for marker in (".git", ".ops/aapf/manifest.json")):
-            raise ValueError(f"CENTRAL-QA host data must be outside project directories: {path}")
-
-
 def load_paths(state: Path, config: Path) -> tuple[Path, Path, Path]:
-    state = absolute(state)
-    config = absolute(config)
+    config = outside_project(config)
     if not config.is_file():
         raise ValueError(f"Missing CENTRAL-QA config file: {config}")
     private_owner(config)
     settings = json.loads(config.read_bytes())
-    drop = absolute(Path(settings["drop_dir"]))
-    for path in (state, config, drop):
-        outside_project(path)
-    if user_home().is_relative_to(state) or REPO.is_relative_to(state):
-        raise ValueError("State must be a dedicated directory with no project source or home inside it")
-    if overlaps(state, REPO) or config.is_relative_to(state) or overlaps(state, drop):
-        raise ValueError("Config, metric export and package code must be outside writable state")
+    state, config, drop = validate_layout(state, config, Path(settings["drop_dir"]), REPO)
     if REPO.is_relative_to(drop) or user_home().is_relative_to(drop):
         raise ValueError("Use a dedicated metrics export directory")
     if not drop.is_dir():

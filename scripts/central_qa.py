@@ -33,7 +33,7 @@ def main():
     state = args.state.resolve()
     config_path = args.config.resolve()
     if args.command == "init":
-        result = runner.initialize(state, config_path, args.drop.resolve(), ROOT)
+        result = runner.initialize(args.state, args.config, args.drop, ROOT)
     else:
         config = runner.read_json(config_path)
         if args.command == "export-event":

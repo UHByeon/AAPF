@@ -25,7 +25,9 @@ class HostTest(unittest.TestCase):
         self.config = self.root / "central config.json"
         self.state.mkdir(mode=0o700)
         self.drop.mkdir(mode=0o700)
-        self.config.write_text(json.dumps({"drop_dir": str(self.drop)}), encoding="utf-8")
+        self.config.write_text(json.dumps({
+            "drop_dir": str(self.drop), "projects": {"fixture": {"enabled": True}},
+        }), encoding="utf-8")
 
     def test_launchd_plist(self):
         plist = plistlib.loads(plistlib.dumps(host.launch_agent(self.state, self.config)))
@@ -46,7 +48,7 @@ class HostTest(unittest.TestCase):
     def test_config_and_drop_cannot_be_in_writable_state(self):
         self.assertEqual(host.load_paths(self.state, self.config), (self.state, self.config, self.drop))
         self.config.write_text(json.dumps({"drop_dir": str(self.state)}), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "outside writable state"):
+        with self.assertRaisesRegex(ValueError, "must be separate"):
             host.load_paths(self.state, self.config)
         linked = self.root / "linked state"
         linked.symlink_to(self.state, target_is_directory=True)
@@ -81,14 +83,14 @@ class HostTest(unittest.TestCase):
         project = self.root / "other project"
         project.mkdir()
         (project / ".git").write_text("gitdir: relative fixture")
-        with self.assertRaisesRegex(ValueError, "outside project directories"):
+        with self.assertRaisesRegex(ValueError, "outside Git and AAPF projects"):
             host.load_paths(project / "empty state", self.config)
-        with self.assertRaisesRegex(ValueError, "outside project directories"):
+        with self.assertRaisesRegex(ValueError, "outside Git and AAPF projects"):
             host.load_paths(ROOT / "tests", self.config)
         drop = project / "metrics"
         drop.mkdir()
         self.config.write_text(json.dumps({"drop_dir": str(drop)}))
-        with self.assertRaisesRegex(ValueError, "outside project directories"):
+        with self.assertRaisesRegex(ValueError, "outside Git and AAPF projects"):
             host.load_paths(self.state, self.config)
 
     def test_notifies_only_important_alerts_once(self):
@@ -101,10 +103,25 @@ class HostTest(unittest.TestCase):
             self.assertEqual(host.deliver_alerts(self.state), 0)
             notify.assert_called_once_with("프로젝트 업데이트 검토")
 
+    def test_reentrant_notification_does_not_duplicate_delivery(self):
+        (self.state / "alerts.json").write_text(json.dumps({"one": {"reason": "중요 자료 확인"}}))
+
+        def accept(_reason):
+            self.assertEqual(host.deliver_alerts(self.state), 0)
+            return True
+
+        with patch.object(host, "local_notification", side_effect=accept) as notify:
+            self.assertEqual(host.deliver_alerts(self.state), 1)
+            notify.assert_called_once()
+
     @unittest.skipUnless(sys.platform == "darwin" and host.SANDBOX.is_file(), "requires sandbox-exec")
     def test_actual_read_write_and_network_boundaries(self):
-        metric = self.drop / "metric.json"
+        inbox = self.drop / "fixture"
+        inbox.mkdir()
+        metric = inbox / "f61863b2-acd4-4ffe-8bb7-6e4d0ac3d5c3.json"
         metric.write_bytes(b"allowed metric")
+        other_format = inbox / "unstructured.log"
+        other_format.write_bytes(b"not a registered format")
         unrelated = self.root / "unrelated credentials"
         unrelated.write_bytes(b"must not read or modify")
         link = self.drop / "link"
@@ -124,20 +141,21 @@ def denied(action):
         raise AssertionError('sandbox unexpectedly permitted operation')
 
 
-config, metric, unrelated, link = map(Path, sys.argv[1:5])
+config, metric, unrelated, link, other_format = map(Path, sys.argv[1:6])
 assert config.read_text().startswith('{')
 assert metric.read_bytes() == b'allowed metric'
-assert Path(sys.argv[5]).read_text().strip()
+assert Path(sys.argv[6]).read_text().strip()
 assert ZoneInfo('Asia/Seoul')
 assert ssl.create_default_context().get_ca_certs()
 assert 'GH_TOKEN' not in os.environ
 denied(unrelated.read_bytes)
 denied(link.read_bytes)
+denied(other_format.read_bytes)
 denied(lambda: unrelated.write_bytes(b'oops'))
 denied(lambda: metric.write_bytes(b'oops'))
 denied(lambda: config.write_bytes(b'oops'))
 with socket.socket() as client:
-    denied(lambda: client.connect(('127.0.0.1', int(sys.argv[6]))))
+    denied(lambda: client.connect(('127.0.0.1', int(sys.argv[7]))))
 Path('status.json').write_bytes(b'allowed state')
 """
         with socket.socket() as listener:
@@ -146,7 +164,8 @@ Path('status.json').write_bytes(b'allowed state')
             port = str(listener.getsockname()[1])
             command = host.sandbox_command(
                 self.state, self.config, self.drop, "-c", script,
-                str(self.config), str(metric), str(unrelated), str(link), str(ROOT / "VERSION"), port,
+                str(self.config), str(metric), str(unrelated), str(link), str(other_format),
+                str(ROOT / "VERSION"), port,
             )
             result = subprocess.run(command, cwd=self.state, env=host.private_environment(self.state),
                                     capture_output=True, text=True, timeout=20)
