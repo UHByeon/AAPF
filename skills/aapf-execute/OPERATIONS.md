@@ -1,0 +1,9 @@
+# 3.4 실행 최적화 및 자동화 계약
+- 승인된 목적/성공 기준을 결과 중심으로 유지한다. 방법 선택은 MAIN에 위임하되 범위·위험·새 요구사항은 사용자 결정 및 grill-me 규칙에 따른다.
+- 실제 호스트가 제공하는 도구·권한·모델 및 로컬/클라우드 실행 가능 여부를 확인한다. 후보 모델/추론은 같은 과업에서 관측된 품질, 비용, 시간, 재작업과 한도 근거로 선택한다. 모르면 추정 보류. 새로운 모델 공식 출시 또는 새 기능은 기존 실패 사례의 재실험 후보를 만든다. 실패가 곧 해결됐다고 판단하지 않는다.
+- 독립 작업만 병렬화하고 MAIN이 파일 단위 소유권, 읽기/쓰기 경로, 의존성, 예산, 통합 책임을 기록한다. 최소 context packet에는 Intent/요구사항 ID, 승인 범위, 필요한 경로·입력·출력·검증·복구 근거만 포함한다. MCP는 필요한 도구만 신뢰 경계와 권한 확인 후 선택한다. Wiki 질의 및 누락 접수는 aapf-knowledge와 WIKI-AGENT에 연결한다.
+- 저위험 읽기·가역 변경은 기존 승인 범위 안에서 실행한다. 외부 전송·비밀·권한·삭제·비가역 변경 등은 별도 승인. 환경 보안 정책을 우회하지 않는다. 클라우드로 보내기 전 저장소 허용, 민감자료 제거, 동일 commit, 전용 branch/worktree lease, 로컬/클라우드 충돌 방지, 테스트/병합 권한을 검증한다. 실패 시 임의 우회하지 않고 로컬 또는 승인 대기로 표시한다.
+- 기본 병렬 2, 검증·수정 최대 3라운드 권장. 진척이 없거나 예산/라운드 소진 시 원인·실패 증거를 보여주고 재계획 및 필요한 승인 요청. 실제 측정과 계획 상한을 구분한다.
+- `python3 operations.py plan < decision.local.json`은 승인 범위, 능력(관측된 bool), 비용(프로젝트가 정한 동일 단위), 의존성, 파일 충돌을 점검해 **다음 batch 제안만** 만든다. JSON 필드: max_parallel, max_rounds, round, budget_remaining, capabilities(local/cloud/approved_remote/branch_lease), tasks[{id,depends,writes,context,risk,approved_scope,target,cost,state}]. risk=read-only/reversible/sensitive/destructive/external; target=local/cloud/either; state=pending/done/failed. DONE은 의존성이 완료된 경우만. 실행과 round/budget 기록은 MAIN 책임; 자동 권한 부여가 아니다.
+- `python3 operations.py maintenance < events.local.json`은 기존 중앙 six-hour/research/daily/weekly/monthly 슬롯을 재사용한다. JSON: registered_slots, previous_ids, events[{id,kind,slot,evidence,eligible}]. kind=quality/model-upgrade/dependency/version/knowledge/security/recovery. evidence=상대 경로; eligible=검토 전제 확인. 고유 이벤트 ID는 중복 제안을 차단한다. 프로젝트 QA가 실제 상태·이전 실패·검증 범위를 확인해 사용자 승인 후 재시도한다. 기존 주기는 유지하고 후보가 없으면 새 실행 없음. 스케줄/모델 호출 자동 생성을 주장하지 않는다.
+- 종료 때 요구사항 → 테스트 → 결과 → 복구 지점 연결표, 의존성/작업 구조 및 실제 완료율(분모와 기준 표시), failure/blocked, 다음 행동, 공급자별 사용량·한도 추정/보류를 간결하게 제공한다.

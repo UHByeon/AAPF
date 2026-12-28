@@ -17,3 +17,7 @@ description: AAPF Hook Engineering에서 공식 이벤트 지원 확인, Dispatc
 ## 3.2 Wiki 연계
 
 초기화·재개 시 독립 WIKI-AGENT의 연결 정책과 미처리 항목을 확인한다. 기획 합의·품질 검증·실험 확정·복구·릴리스·인수인계 직후 MAIN은 변경 경로와 근거를 전달한다. WIKI-AGENT는 설치된 aapf-knowledge/RAW.md에 따라 프로젝트 기록과 생산 지식을 각각 선별해 로컬 카드를 만들고 wiki.py를 실행한다. 승인된 Contributor만 --send를 사용한다. 미연결 시 로컬 보류하고 전달·병합·Wiki 반영 결과를 구분한다.
+
+
+## 3.4 연결
+실제 지원하는 완료·실패 Hook에서 기존 등록 결과 및 승인된 verify 증거를 연결한다. Hook 호출/승인 없이 자동 실행을 주장하지 않는다. 신뢰 경계와 중복 실행 방지를 확인하고 미지원 시 수동 호출.

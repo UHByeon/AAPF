@@ -60,10 +60,14 @@ def verify_roles(skills):
     assert set(roles["standard"]) == {"MAIN", "PROJECT-QA", "WIKI-AGENT"}, roles
     assert roles["aapfAdditional"] == ["CENTRAL-QA"], roles
     assert roles["dynamic"] == {"WORKER": {"parent": "MAIN"}}, roles
+    assert roles["conditionalIndependent"]["TEST-QA"]["parent"] is None
+    assert not roles["conditionalIndependent"]["TEST-QA"]["default_active"]
+    assert (skills / "aapf-qa/verify.py").is_file()
+    assert (skills / "aapf-execute/operations.py").is_file()
     assert roles["wikiRole"] == "Reader", roles
     assert roles["project_ready"] is False and roles["approved"] is False, roles
 
-    for role in roles["standard"] + roles["aapfAdditional"] + list(roles["dynamic"]):
+    for role in roles["standard"] + roles["aapfAdditional"] + list(roles["dynamic"]) + list(roles["conditionalIndependent"]):
         filename = f"{role}.md"
         expected = (ROOT / "agents" / filename).read_bytes()
         assert expected.startswith(f"# {role}\n".encode()), role

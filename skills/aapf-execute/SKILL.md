@@ -20,3 +20,7 @@ description: AAPF MAIN이 사용자 명령을 계획·실행·검증하고 결�
 ## 3.2 Wiki 연계
 
 초기화·재개 시 독립 WIKI-AGENT의 연결 정책과 미처리 항목을 확인한다. 기획 합의·품질 검증·실험 확정·복구·릴리스·인수인계 직후 MAIN은 변경 경로와 근거를 전달한다. WIKI-AGENT는 설치된 aapf-knowledge/RAW.md에 따라 프로젝트 기록과 생산 지식을 각각 선별해 로컬 카드를 만들고 wiki.py를 실행한다. 승인된 Contributor만 --send를 사용한다. 미연결 시 로컬 보류하고 전달·병합·Wiki 반영 결과를 구분한다.
+
+
+## 3.4 실행 계약
+[OPERATIONS.md](OPERATIONS.md)에서 계획·권한·동적 분업·클라우드/로컬·MCP/Wiki·수렴·정기 후보 기준을 적용. aapf-qa/QUALITY.md의 실증 검증, 독립 TEST-QA 조건, 실패→수정→회귀 이력을 연결한다. MAIN이 실제 dispatch, 권한, 기록 책임.

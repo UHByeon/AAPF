@@ -1,1 +1,1 @@
-{"standard":["MAIN","PROJECT-QA","WIKI-AGENT"],"aapfAdditional":["CENTRAL-QA"],"dynamic":{"WORKER":{"parent":"MAIN"}},"wikiRole":"Reader","project_ready":false,"approved":false,"full_source_consumed_at":null}
+{"standard":["MAIN","PROJECT-QA","WIKI-AGENT"],"aapfAdditional":["CENTRAL-QA"],"dynamic":{"WORKER":{"parent":"MAIN"}},"wikiRole":"Reader","project_ready":false,"approved":false,"full_source_consumed_at":null,"conditionalIndependent":{"TEST-QA":{"parent":null,"trigger":"substantive/high-risk verification or user request","default_active":false}}}

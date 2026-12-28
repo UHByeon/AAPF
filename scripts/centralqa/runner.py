@@ -183,6 +183,15 @@ def findings(data):
             "verification": "현재 방식과 동일 과업 비교 및 독립 PROJECT-QA 확인",
             "decision": "review-required",
         })
+    quality = data.get("usage", {}).get("quality_observations", [])
+    if not quality:
+        quality = data.get("quality_observations", [])
+    unresolved = sum(row["count"] for row in quality if row["status"] != "PASS")
+    if unresolved:
+        result.append({"priority": "quality-review", "evidence": unresolved,
+                       "proposal": "실패·차단 관측을 PROJECT-QA에 검토 요청",
+                       "verification": "프로젝트 로컬 증거 및 회귀 검증",
+                       "decision": "notice-only"})
     if data.get("project_updates"):
         result.append({
             "priority": "project-review", "evidence": len(data["project_updates"]),

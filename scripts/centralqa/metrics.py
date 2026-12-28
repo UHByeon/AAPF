@@ -38,7 +38,9 @@ PLANS = {
     "free", "go", "plus", "pro", "team", "business", "enterprise", "edu", "api",
     "claude-pro", "claude-max-5x", "claude-max-20x", "unknown",
 }
-ROLES = {"MAIN", "CENTRAL-QA", "PROJECT-QA", "WIKI-AGENT", "WORKER", "unknown"}
+ROLES = {"MAIN", "CENTRAL-QA", "PROJECT-QA", "WIKI-AGENT", "WORKER", "TEST-QA", "unknown"}
+QUALITY_KINDS = {"normal", "negative", "boundary", "fault", "fuzz", "concurrency", "security", "recovery", "regression", "stress", "mutation", "end-to-end", "performance"}
+QUALITY_STATUSES = {"PASS", "FAIL", "ERROR", "BLOCKED"}
 SCOPES = {"provider", "agent"}
 QUOTA_KINDS = {"short", "weekly", "model"}
 TOKEN_FIELDS = ("input", "cache_read", "cache_write", "output", "reasoning")
@@ -121,6 +123,13 @@ def _validate(raw, project, received=False):
         _timestamp(raw["recorded_at"])
         if not _matches(raw["version"], VERSION) or not _member(raw["status"], VERSION_STATUSES):
             raise MetricsError("Invalid version registration")
+        return dict(raw, project=project)
+
+    if raw.get("kind") == "quality":
+        _object(raw, common | {"recorded_at", "test_kind", "status"})
+        _timestamp(raw["recorded_at"])
+        if not _member(raw["test_kind"], QUALITY_KINDS) or not _member(raw["status"], QUALITY_STATUSES):
+            raise MetricsError("Invalid quality observation")
         return dict(raw, project=project)
 
     if raw.get("kind") != "usage":
@@ -565,6 +574,8 @@ def analyze(state, now, days):
                 versions[event["project"]] = key, {
                     k: event[k] for k in ("project", "version", "status", "recorded_at")
                 }
+    quality = Counter((e["project"], e["test_kind"], e["status"]) for e in valid
+                      if e["kind"] == "quality" and since < _timestamp(e["recorded_at"]))
     usage, unresolved, shared_conflicts = _dedup(valid)
     in_window = [event for event in usage if since < _timestamp(event["ended_at"])]
     usage_rows, daily = _summarize_usage(in_window)
@@ -573,6 +584,8 @@ def analyze(state, now, days):
         in_window, _overlaps(usage + unresolved), include_forecast=days == 7,
     )
     return {
+        "quality_observations": [{"project": p,"test_kind": k,"status": s,"count": n}
+                                 for (p,k,s),n in sorted(quality.items())],
         "days": days, "from_utc": since.isoformat(), "through_utc": now.isoformat(),
         "usage_events": len(in_window), "usage_by_project_provider_model": usage_rows,
         "daily_usage": daily, "quota_estimates": estimates, "quota_exclusions": quota_exclusions,

@@ -1,6 +1,6 @@
 # AAPF
 
-**Adaptive Agent Project Framework** · `3.3.0` · Codex / Claude Code · Python 3.9+
+**Adaptive Agent Project Framework** · `3.4.0` · Codex / Claude Code · Python 3.9+
 
 AI 에이전트와 함께하는 프로젝트에서 **무엇을 결정했고, 어디까지 진행했으며, 다음에 무엇을 검증할지** 기록하는 운영 프레임워크입니다. Orca에서 여러 프로젝트를 관리할 때 프로젝트마다 다른 스킬 버전과 작업 상태를 유지할 수 있습니다.
 
@@ -84,3 +84,12 @@ python3 tests/smoke.py
 ```
 
 설치 중 해시 오류가 발생했다면 원본과 먼저 비교하세요. 검증을 통과하기 위해 로컬에서 체크섬을 다시 만들면 손상이나 변경을 놓칠 수 있습니다.
+
+## 3.4.0 프로젝트별 검증 및 실행 최적화
+
+- [프로젝트별 검증 스킬](skills/aapf-qa/QUALITY.md): 승인된 목적에서 수용 기준 생성, committed fixture 검사, 실패·수정·회귀 증거 관리.
+- [TEST-QA](agents/TEST-QA.md): 필요한 프로젝트에 독립 검증 세션으로 추가. WORKER는 계속 MAIN 하위.
+- [운영 제안 도구](skills/aapf-execute/OPERATIONS.md): 의존성·권한·예산·경로 충돌·로컬/클라우드 능력 확인, 기존 정기 슬롯 활용.
+- 중앙 품질 관측은 기존 익명화 메트릭으로 전달. Wiki/raw 전송은 승인·검토 경로 유지.
+- Docker 격리 테스트, Orca 세션·Hook·예약·실제 공급자/클라우드 실행은 각 환경에서 확인 필요.
+- [이관 안내](migrations/3.4.0.md).

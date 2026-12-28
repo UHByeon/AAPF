@@ -9,3 +9,7 @@ python3 00_SETUP/install.py verify codex --project "TARGET"
 ```
 5. migrations의 해당 버전별 지침과 agents를 대조한다. 새 에이전트와 폴더를 추가하고 변경한 경로의 링크·Hook·템플릿을 수정한다. 삭제는 명시된 대상만 인수인계와 의존성 검사 후 처리한다. 공통 설치본을 바꿔 다른 프로젝트에 영향 주지 않는다.
 6. 역할·스킬 발견·기존 기능·참조·Hook·자료 및 사용량 회귀 테스트 후 검토한 변경만 커밋·push하고 원격 브랜치 SHA를 재확인한다. 실패 시 별도 worktree에서 복구 태그로 변경 파일만 복원하고 추가 파일은 격리한다. 강제 push, 일괄 초기화 금지. 원격 검증 전 완료 표시 금지.
+
+
+## 3.4 적용
+기존 원격 복구 지점 확인 후 정상 update를 수행. migrations/3.4.0.md를 읽고 PRODUCT/DESIGN/SECURITY/검증 계획은 없는 파일에만 생성. PROJECT-QA는 TEST-QA 필요성 및 실제 호스트 발견·권한·Hook·예약 상태를 검증. 기존 사용자 상태와 Wiki 정책을 보존.

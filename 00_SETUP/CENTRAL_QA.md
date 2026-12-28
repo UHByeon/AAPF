@@ -46,3 +46,7 @@ python3 scripts/central_qa.py --state "$STATE" --config "$CONFIG" export-event "
 ```
 
 공통 필드는 `schema_version` 1, UUIDv4 `event_id`, `kind`다. `version`은 `recorded_at`, `version`, `status`를 사용한다. `usage`는 UTC `started_at`·`ended_at`, `provider`, 개인 식별과 무관한 `account` 별칭, `plan`, `model`, `effort`, `role`, `scope`, `tokens`를 사용한다. 카운터 이름은 `input`, `cache_read`, `cache_write`, `output`, `reasoning`이다. 공유 카운터는 `shared_id`를 재사용한다. `task_type`, `difficulty`, `outcome`, `qa`, `tool_calls`, `retries`, `rework`는 실제 관측값이 있을 때 추가한다. 한도는 같은 초기화 구간의 전후 관측값을 기준점 단위로 기록한다. 검증 규칙은 `scripts/centralqa/metrics.py`의 스키마를 따른다.
+
+
+## 3.4 품질 관측
+기존 슬롯에서 종류/상태별 quality_observations가 집계된다. 프로젝트별 QA가 verify.py quality-events의 배열 원소를 승인 alias의 기존 export-event stdin으로 개별 전송한다. 범용 자동 dispatch나 모델 호출이 아닌 관측 기반 요청이다. 원문·로그·경로 전송 금지. 기존 중앙 read-only 경계 유지.

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 def select(path, kind):
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
+    if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 65536:
         raise ValueError("blocked")
     raw = path.read_bytes()
     header, body = raw.decode().split("\n", 1)
@@ -88,18 +89,31 @@ def submit(root, repo, slug, batch, doc, source):
     return "OPEN " + call("gh","pr","create","--repo",repo,"--head",branch,"--base","main",
                           "--title","Raw " + batch,"--body","WIKI-AGENT intake for " + slug)
 
+def private_queue(path):
+    if any(p.is_symlink() or getattr(p,"is_junction",lambda:False)() for p in (path,*path.parents)):
+        raise SystemExit("Unsafe queue path")
+    if path.exists() and not path.is_dir():
+        raise SystemExit("Unsafe queue directory")
+
+def queue_file(path):
+    if os.path.lexists(path):
+        d=path.lstat()
+        if not stat.S_ISREG(d.st_mode) or d.st_nlink!=1:
+            raise SystemExit("Unsafe queue file")
+    return path
+
 def scan(home, slug, send):
+    private_queue(home)
     repo = None
     if send:
-        cfg = json.loads((home/"policy.json").read_bytes())
+        cfg = json.loads(queue_file(home/"policy.json").read_bytes())
         repo = cfg["repo"]
         if cfg.get("enabled") is not True or not re.fullmatch(r"[\w][\w.-]*/[\w][\w.-]*",repo):
             raise SystemExit("Check local policy")
     seen = set()
     for kind in KINDS:
         folder = home/kind
-        if folder.is_symlink():
-            raise SystemExit("Unsafe queue")
+        private_queue(folder)
         folder.mkdir(exist_ok=True)
         for p in sorted(folder.glob("*.md")):
             try:
@@ -113,7 +127,7 @@ def scan(home, slug, send):
             if not send:
                 print("READY", batch)
                 continue
-            state = home/(batch+".json")
+            state = queue_file(home/(batch+".json"))
             prev = json.loads(state.read_bytes()) if state.exists() else {}
             if prev and prev["repo"] != repo:
                 print("REVIEW_DESTINATION", batch)
@@ -140,6 +154,7 @@ if __name__ == "__main__":
         parser.error("Invalid slug")
     os.umask(0o077)
     home = Path.home()/".aapf/wiki"/args.slug
+    private_queue(home)
     home.mkdir(parents=True,exist_ok=True)
     while True:
         scan(home,args.slug,args.send)

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import sys
 
-from centralqa import metrics, runner
+from centralqa import metrics, runner, paths
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,12 +30,13 @@ def main():
     export.add_argument("project")
     args = parser.parse_args()
     os.umask(0o077)
-    state = args.state.resolve()
-    config_path = args.config.resolve()
     if args.command == "init":
         result = runner.initialize(args.state, args.config, args.drop, ROOT)
     else:
+        config_path = paths.outside_project(args.config)
+        paths.private_file(config_path, config_path.lstat())
         config = runner.read_json(config_path)
+        state, config_path, _ = paths.validate_layout(args.state, args.config, Path(config["drop_dir"]), ROOT)
         if args.command == "export-event":
             if not config["projects"].get(args.project, {}).get("enabled"):
                 parser.error("project alias is not enabled in the local registry")

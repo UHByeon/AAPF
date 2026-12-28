@@ -4,3 +4,7 @@
 - AAPF 업데이트는 [UPDATE](00_SETUP/UPDATE.md)와 [MIGRATION](00_SETUP/MIGRATION.md)을 따른다. 소스와 운영 파일을 변경하기 전에 GitHub 복구 지점을 푸시하고 원격 SHA를 확인한다.
 - `skills/`는 배포 소스다. 프로젝트에 설치된 스킬은 공급자별 프로젝트 경로에서 확인한다. 같은 이름의 공통 설치가 함께 발견되면 프로젝트 경로를 명시한다.
 - 역할 세션은 로컬 `.ops/aapf/roles.local.json`과 Orca에서 확인한다. 새 호스트에서 누락된 역할은 [STARTER](00_SETUP/STARTER.md)에 따라 구성한다. Wiki 권한은 프로젝트 설정을 따르며 관리 프로젝트의 기본값은 Reader다.
+
+
+## 3.4 추가 목차
+- [프로젝트 검증](skills/aapf-qa/QUALITY.md), [조건부 TEST-QA](agents/TEST-QA.md), [실행 계획 및 정책](skills/aapf-execute/OPERATIONS.md), [3.4.0 이관](migrations/3.4.0.md). 기존 역할·상태 및 백업 규칙 유지.

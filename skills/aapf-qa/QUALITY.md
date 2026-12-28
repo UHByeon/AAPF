@@ -1,0 +1,14 @@
+# 3.4 프로젝트 검증
+## 준비
+승인된 Intent에서 성공/실패 기준을 추출한다. 설치된 verify.py로 `--project ROOT scaffold --provider codex|claude|both --intent INTENT.md` 실행. PRODUCT/DESIGN/SECURITY와 프로젝트별 project-verify 스킬, 빈 tests/aapf-verification.json을 **없는 파일에만** 생성한다. 기존 승인/설정은 건드리지 않는다. 실제 에이전트 발견 확인은 호스트에서 수행. 초안은 승인 아님.
+## 검증 계획
+계획 JSON의 schema_version=1, intent=상대경로, limits={max_cases,max_seconds,max_output_bytes,max_rounds}, cases=[{id,kind,criterion,argv,timeout,scope,expect:{exit,stdout_contains}}]. 각 기준과 실제 테스트 명령을 검토, commit. limits.max_rounds는 MAIN의 수렴 상한이고 CLI는 단일 run만 수행한다. 기본 3. 정상·실패·경계·장애 주입·fuzz(고정 seed 기록)·동시성·보안·복구·회귀·stress·mutation·E2E·성능 13종 중 해당 항목을 필수로 선정하고 미적용 근거 기록. 작은 문서 변경에 불필요한 독립 세션 강제하지 않는다. 코드·기능·보안·운영 변경은 독립 PROJECT-QA, 위험/실질 변경은 별도 TEST-QA. 테스트 자체 독립 검토, 판정 기준 완화 금지. mutation은 baseline ID, 실제 변이 생성 및 기대 nonzero 출력 oracle, scope=sandbox; 원본이 통과해야 시작. 성능은 samples 1~5, metric={name,unit,operator:"<=" 또는 ">=",target}; 테스트 출력 단일 줄 AAPF_METRIC name number, 중앙값과 실제 환경 기준. 목표 초과는 실패.
+## 실행
+- `python3 verify.py --project ROOT inspect --revision FULL_COMMIT_SHA`: 커밋 계획 및 SHA256 확인. 독립 검토 후 명시적으로 계획/commit/backend 승인.
+- `python3 verify.py --project ROOT run --revision FULL_COMMIT_SHA --approve-plan PLAN_SHA256 --backend trusted-local`: **검토된 신뢰 가능한 합성 fixture만** POSIX에서 실행. OS 샌드박스가 아니며 악의적 코드 실행 금지. 격리가 필요한 테스트는 `--backend docker --image sha256:LOCAL_IMAGE_ID`로 검증된 로컬 immutable image를 사용(자동 설치/pull 없음). 네트워크 차단, 자원 제한, ephemeral working copy, 최소 권한. Docker 실행 가능성과 이미지 내용 확인이 선행 조건. 명시된 로컬 POSIX unix:///var/run/docker.sock만 사용하고 원격 context/DOCKER_HOST는 사용하지 않는다. 다른 소켓/Windows는 현재 backend 미지원. secret 없는 commit만 사용. backend 미지원/실패는 blocked/error. 실제 운영 DB/API/계정/타 프로젝트에는 fault 주입이나 mutation하지 않는다.
+- 커밋의 exact blob을 독립 복제하여 사례별 fresh snapshot 실행; uncommitted 변경은 제외, symlink/submodule/export-ignore 불일치 거부. argv, timeout, 출력 상한, case 예산; 복제·Git·환경 정리 시간은 실행 상한 외 추가될 수 있다. escaped child 및 악성 코드에 대한 host 보안은 trusted-local로 보장되지 않는다. 실측·로그는 .ops/aapf/quality 아래 로컬 전용이며 외부 전송 금지.
+- `gate --run-id ID --revision SHA` 동 revision·계획, 로그 digest·oracle·결과 일관성 재검증. 독립 검토나 서명 대체 아님. 오류/누락/차단/중단이면 통과하지 않는다.
+- 실패 발견 → 증거 저장 → MAIN 원인 수정 및 독립 재검증 → 같은 원래 테스트와 새로운 regression 테스트 통과 → `record-fix --failed RUN --fixed RUN --case ID --regression ID`로 이력 보존. 독립 QA는 regression이 실제 원인을 재현하는지 확인. 회귀는 유지하고 삭제/약화는 별도 승인. 최대 round 후 재계획.
+- PROJECT-QA는 요구사항·기능·코드 품질·보안·의존성·데이터/권한·설계·호환성·무결성·롤백을 독립 검증하고 TEST-QA 증거를 교차 확인. 고위험 배포는 해당 검토 및 실제 필요한 모든 gate 통과 후 승인. 실패가 없었다는 보고와 미실행을 구분한다.
+- `quality-events --run-id ID`는 정확히 검증된 로컬 evidence에 대한 관측 이벤트 배열을 출력한다(서명된 독립 증명 아님). 승인된 프로젝트 alias별 기존 중앙 export-event로 **개별 JSON** 전달. 종류/상태/시각/무작위 이벤트 ID만, raw/log/명령/경로/프로젝트 내용 금지. 중앙 수치/실패 후보는 정기 검토만, 타 프로젝트 수정 권한 없음.
+- 재사용 교훈/실패 원인 및 검증된 개선안은 MAIN→WIKI-AGENT→RAW 선별 검토→Wiki 관리자 검토; 테스트 로그와 민감자료 그대로 제출 금지.
