@@ -28,6 +28,9 @@ def main():
     review.add_argument("file", type=Path)
     export = commands.add_parser("export-event", help="Validate a project export read from stdin")
     export.add_argument("project")
+    usage_report = commands.add_parser("usage-report", help="Compare a published turn with prior weekly observations")
+    usage_report.add_argument("project")
+    usage_report.add_argument("event_id")
     args = parser.parse_args()
     os.umask(0o077)
     state = args.state.resolve()
@@ -44,6 +47,8 @@ def main():
             ))}
         elif args.command == "record-review":
             result = runner.record_review(state, runner.read_json(args.file))
+        elif args.command == "usage-report":
+            result = metrics.usage_report(config, state, args.project, args.event_id)
         else:
             result = runner.dispatch(state, config, args.command, getattr(args, "job", None))
     print(json.dumps(result, ensure_ascii=False, default=str, indent=2))

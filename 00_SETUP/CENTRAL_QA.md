@@ -46,3 +46,9 @@ python3 scripts/central_qa.py --state "$STATE" --config "$CONFIG" export-event "
 ```
 
 공통 필드는 `schema_version` 1, UUIDv4 `event_id`, `kind`다. `version`은 `recorded_at`, `version`, `status`를 사용한다. `usage`는 UTC `started_at`·`ended_at`, `provider`, 개인 식별과 무관한 `account` 별칭, `plan`, `model`, `effort`, `role`, `scope`, `tokens`를 사용한다. 카운터 이름은 `input`, `cache_read`, `cache_write`, `output`, `reasoning`이다. 공유 카운터는 `shared_id`를 재사용한다. `task_type`, `difficulty`, `outcome`, `qa`, `tool_calls`, `retries`, `rework`는 실제 관측값이 있을 때 추가한다. 한도는 같은 초기화 구간의 전후 관측값을 기준점 단위로 기록한다. 검증 규칙은 `scripts/centralqa/metrics.py`의 스키마를 따른다.
+
+### 작업별 주간 한도 비교
+
+프로젝트는 기존 Hook에서 관측한 수치만 전달한다. 중앙은 같은 공급자·계정 별칭·요금제·모델·추론 수준의 이전 90일 기록에서 최근 작업보다 먼저 끝난 관측을 비교한다. 유효한 표본 3건부터 토큰/%p의 중앙값으로 예상치를 표시한다. 계정 주간 사용률, 이번 구간의 계정 변화, 예상값과 차이는 따로 표시한다. 표시상 변화가 0인 구간은 화면에 남기고 비율 학습에서 제외한다. 리셋이나 감지된 동시 사용이 있는 구간은 작업에 귀속하지 않는다.
+
+이상치 판정은 유효한 이전 표본 5건부터 적용한다. 관측 변화가 예상치의 2배를 넘고 차이가 1%p 및 기준 표본 산포를 넘어야 표시한다. 일간·주간 보고는 `weekly_comparisons` 및 `weekly_high_anomalies`를 포함한다. `usage-report PROJECT_ALIAS EVENT_ID`는 이미 승인된 수집함의 턴을 정기 수집 전에 읽어 로컬 표로 출력할 수 있다.
