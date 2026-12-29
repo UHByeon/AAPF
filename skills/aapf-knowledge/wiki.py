@@ -14,7 +14,9 @@ import time
 CHECKER = "7415fcb603bb17173d07e903e6dbaf7b35bbf865e677871b1a5ae539cae06c9e"
 KINDS = {"project": "design decision experiment incident release operations handoff",
          "knowledge": "source research question answer analysis method lesson dataset"}
-BLOCK = re.compile(r"(?i)private key|gh[pousr]_|github_pat_|sk-[\w-]{12}|AKIA[A-Z0-9]{16}|bearer\s+|(?:password|token|secret|api[_-]?key|비밀번호)\s*[:=]|[\w.+-]+@[\w.-]+\.\w+|01[016789][- ]?\d{3,4}[- ]?\d{4}|\d{6}-?[1-8]\d{6}|/(?:Users|home)/|[a-z]:\\Users\\|https?://\S+\?")
+# Any matching email suffix also matches from the start of its local-part run.
+# Try the whole run once, even when a 64 KiB card contains no spaces.
+BLOCK = re.compile(r"(?i)private key|gh[pousr]_|github_pat_|sk-[\w-]{12}|AKIA[A-Z0-9]{16}|bearer\s+|(?:password|token|secret|api[_-]?key|비밀번호)\s*[:=]|(?<![\w.+-])[\w.+-]+@[\w.-]+\.\w+|01[016789][- ]?\d{3,4}[- ]?\d{4}|\d{6}-?[1-8]\d{6}|/(?:Users|home)/|[a-z]:\\Users\\|https?://\S+\?")
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -23,8 +25,9 @@ def select(path, kind):
     if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 65536:
         raise ValueError("blocked")
     raw = path.read_bytes()
-    header, body = raw.decode().split("\n", 1)
-    if BLOCK.search(raw.decode()) or b"\0" in raw:
+    text = raw.decode()
+    header, body = text.split("\n", 1)
+    if BLOCK.search(text) or b"\0" in raw:
         raise ValueError("blocked")
     m = json.loads(header)
     if not isinstance(m, dict) or m.get("type") not in KINDS[kind].split():
