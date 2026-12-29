@@ -144,6 +144,17 @@ class WeeklyComparisonTests(unittest.TestCase):
         self.assertIsNone(rows["expired"]["observed_account_end_remaining_percent"])
         self.assertEqual(rows["expired"]["reason"], "reset")
 
+    def test_active_snapshot_can_replace_expired_pair_for_remaining_only(self):
+        target = event("target", start=0)
+        target["quota"][0].update(start_reset_at=target["ended_at"], end_reset_at=target["ended_at"])
+        target["weekly_snapshot"] = {
+            "observed_at": target["ended_at"], "remaining_bp": 6100, "reset_at": "2026-12-30T00:00:00Z",
+        }
+        row = self.rows([target])["target"]
+        self.assertEqual(row["observed_account_end_remaining_percent"], 61)
+        self.assertIsNone(row["observed_account_consumption_pp"])
+        self.assertIsNone(row["attributable_consumption_pp"])
+
     def test_exclusions_cannot_calibrate_and_anthropic_cache_is_complementary(self):
         overlapping_prior = event("prior-overlap", start=-2, pp=20, overlap=True)
         reset_prior = event("prior-reset", start=-1, reset=True)

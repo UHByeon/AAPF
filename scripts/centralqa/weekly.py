@@ -39,15 +39,16 @@ def unavailable_baseline(event, tokens):
 def weekly_observation(event, overlaps, baseline_hold):
     weekly = next((pair for pair in event.get("quota", []) if pair["kind"] == "weekly"), None)
     ended_at = utc_timestamp(event["ended_at"])
+    snapshot = event.get("weekly_snapshot")
+    snapshot_expired = snapshot is not None and utc_timestamp(snapshot["reset_at"]) <= ended_at
+    snapshot_remaining = snapshot["remaining_bp"] / 100 if snapshot and not snapshot_expired else None
     if weekly is None:
-        snapshot = event.get("weekly_snapshot")
-        if snapshot and utc_timestamp(snapshot["reset_at"]) <= ended_at:
+        if snapshot_expired:
             return None, None, None, "reset"
-        remaining = snapshot["remaining_bp"] / 100 if snapshot else None
-        return None, remaining, None, "overlap" if event["event_id"] in overlaps else "unobserved"
+        return None, snapshot_remaining, None, "overlap" if event["event_id"] in overlaps else "unobserved"
 
     if utc_timestamp(weekly["end_reset_at"]) <= ended_at:
-        return None, None, None, "reset"
+        return None, snapshot_remaining, None, "reset"
     remaining = weekly["end_remaining_bp"] / 100
     if weekly["start_reset_at"] != weekly["end_reset_at"]:
         return None, remaining, None, "reset"
