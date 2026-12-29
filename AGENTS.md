@@ -10,3 +10,7 @@
 - [프로젝트 검증](skills/aapf-qa/QUALITY.md), [조건부 TEST-QA](agents/TEST-QA.md), [실행 계획 및 정책](skills/aapf-execute/OPERATIONS.md), [3.4.0 이관](migrations/3.4.0.md). 기존 역할·상태 및 백업 규칙 유지.
 
 - 새 기기 이관은 [DEVICE_TRANSFER](00_SETUP/DEVICE_TRANSFER.md)로 별도 진행한다. 실제 호스트 검증 전 기존 데이터 삭제나 자동 발송·업데이트 금지.
+
+## MAIN 사용량 보고
+
+- MAIN은 작업 완료 응답에 [사용량 완료 표](skills/aapf-usage-report/SKILL.md)를 적용한다. 남은 주간 사용 한도와 해당 작업의 CENTRAL-QA 소모 추정을 각 행에 표시한다.

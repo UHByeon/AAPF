@@ -150,7 +150,9 @@ def verify_install(project, provider, folder):
     run("verify")
     run("install")
     skills = project / folder / "skills"
-    assert len(list(skills.glob("aapf-*/SKILL.md"))) == 12
+    assert len(list(skills.glob("aapf-*/SKILL.md"))) == 13
+    report = "aapf-usage-report/SKILL.md"
+    assert (skills / report).read_bytes() == (ROOT / "skills" / report).read_bytes()
     verify_legacy_assets(skills)
     verify_roles(skills)
 

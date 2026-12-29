@@ -1,10 +1,10 @@
 # AAPF
 
-**Adaptive Agent Project Framework** · `3.4.3` · Codex / Claude Code · Python 3.9+
+**Adaptive Agent Project Framework** · `3.5.0` · Codex / Claude Code · Python 3.9+
 
 AI 에이전트와 함께하는 프로젝트에서 **무엇을 결정했고, 어디까지 진행했으며, 다음에 무엇을 검증할지** 기록하는 운영 프레임워크입니다. Orca에서 여러 프로젝트를 관리할 때 프로젝트마다 다른 스킬 버전과 작업 상태를 유지할 수 있습니다.
 
-[새 PC에서 시작](00_SETUP/STARTER.md) · [기존 프로젝트 업데이트](00_SETUP/UPDATE.md) · [CENTRAL-QA 운영](00_SETUP/CENTRAL_QA.md) · [변경 이력](CHANGELOG.md) · [12개 스킬](skills/)
+[새 PC에서 시작](00_SETUP/STARTER.md) · [기존 프로젝트 업데이트](00_SETUP/UPDATE.md) · [CENTRAL-QA 운영](00_SETUP/CENTRAL_QA.md) · [변경 이력](CHANGELOG.md) · [13개 스킬](skills/)
 
 ## 어디서 시작하면 되나요?
 
@@ -61,6 +61,7 @@ Claude Code는 세 명령의 `codex`를 `claude`로 바꾸세요. Windows에서 
 | 실행과 세션 복구 | `aapf-execute` · `aapf-recover` |
 | 독립 검증과 공통 정책 개선 | `aapf-qa` · `aapf-central` |
 | 사용량 분석과 이벤트 처리 | `aapf-usage` · `aapf-hooks` |
+| 완료 응답의 남은 주간 한도와 작업별 추정 | `aapf-usage-report` |
 | 스킬 평가와 Wiki 연동 | `aapf-skill-management` · `aapf-knowledge` |
 | 버전 관리와 업데이트 | `aapf-version-control` · `aapf-update` |
 

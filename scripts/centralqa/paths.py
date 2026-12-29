@@ -22,6 +22,7 @@ METRICS_TEMP = re.compile(r"\.metrics-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12
 REPORT = re.compile(r"(?:six-hour|research|daily|weekly|monthly)-[0-9]{8}T[0-9]{12}-[1-9][0-9]*\.json")
 DARWIN_ALIASES = {Path("/tmp"): Path("/private/tmp"), Path("/var"): Path("/private/var"),
                   Path("/etc"): Path("/private/etc")}
+SANDBOX_OWNER_HOME = "AAPF_CENTRAL_OWNER_HOME"
 
 
 def canonical(path: Path) -> Path:
@@ -95,6 +96,19 @@ def inspect_state(state: Path) -> None:
             raise ValueError(f"Unexpected entry in CENTRAL-QA state: {entry}")
 
 
+def owner_home() -> Path:
+    if os.name != "posix":
+        return Path.home().resolve()
+    try:
+        return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+    except KeyError:
+        # The macOS launcher resolves this before entering the sandbox, which denies directory services.
+        home = Path(os.environ.get(SANDBOX_OWNER_HOME, ""))
+        if sys.platform != "darwin" or not home.is_absolute() or ".." in home.parts:
+            raise ValueError("Cannot resolve the CENTRAL-QA owner's home directory") from None
+        return home
+
+
 def validate_layout(state: Path, config: Path, drop: Path, repo: Path) -> tuple[Path, Path, Path]:
     """Validate and resolve scheduler paths without creating or changing any of them."""
     state, config, drop = (outside_project(path) for path in (state, config, drop))
@@ -103,8 +117,8 @@ def validate_layout(state: Path, config: Path, drop: Path, repo: Path) -> tuple[
         raise ValueError("CENTRAL-QA operational paths cannot overlap the AAPF source repository")
     if overlaps(state, config) or overlaps(state, drop) or overlaps(config, drop):
         raise ValueError("CENTRAL-QA state, config and metrics inbox must be separate")
-    home = Path(pwd.getpwuid(os.getuid()).pw_dir) if os.name == "posix" else Path.home()
-    if any(home.resolve().is_relative_to(path) for path in (state, drop)):
+    home = owner_home()
+    if any(home.is_relative_to(path) for path in (state, drop)):
         raise ValueError("Use dedicated CENTRAL-QA state and metrics inbox directories")
     inspect_state(state)
     if drop.exists():

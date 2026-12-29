@@ -50,3 +50,11 @@ python3 scripts/central_qa.py --state "$STATE" --config "$CONFIG" export-event "
 
 ## 3.4 품질 관측
 기존 슬롯에서 종류/상태별 quality_observations가 집계된다. 프로젝트별 QA가 verify.py quality-events의 배열 원소를 승인 alias의 기존 export-event stdin으로 개별 전송한다. 범용 자동 dispatch나 모델 호출이 아닌 관측 기반 요청이다. 원문·로그·경로 전송 금지. 기존 중앙 read-only 경계 유지.
+
+## 작업별 주간 한도 비교
+
+작업 중 계정 주간 한도를 한 번만 관측했으면 `weekly_snapshot`에 `observed_at`, `remaining_bp`, `reset_at`을 기록한다. `remaining_bp`는 0–10000의 기준점이며 리셋이 지나면 그 창의 잔여율을 사용하지 않는다. 같은 창의 전후 관측이 있으면 계정 구간 소모를 별도로 표시한다. 동시 사용 또는 리셋이 섞이면 작업에 귀속하지 않는다.
+
+같은 공급자·계정 별칭·요금제·모델·추론 수준의 이전 90일 유효 기록을 비교한다. 3건부터 토큰/%p 중앙값으로 예상치를 표시한다. 5건 이상에서 관측 소모가 예상치의 두 배를 넘고 차이가 1%p 및 표본 산포 기준을 넘으면 이상치로 표시한다. 일간·주간 보고는 `weekly_comparisons`와 `weekly_high_anomalies`를 포함한다.
+
+`usage-report PROJECT_ALIAS EVENT_ID`는 기존에 승인된 수집함의 작업을 읽어 남은 주간 사용 한도와 CENTRAL-QA의 작업별 소모 추정을 완료 표로 반환한다. 정기 집계를 기다리지 않고 조회할 수 있다.
