@@ -1,4 +1,4 @@
-import argparse, hashlib, json, shutil, sys, subprocess as sp
+import argparse, hashlib, json, shutil, stat, sys, subprocess as sp
 from pathlib import Path
 sys.dont_write_bytecode=True
 root=Path(__file__).resolve().parents[1]
@@ -36,6 +36,9 @@ def safe(p):
     for segment in p.relative_to(project).parts:
         if segment in ['.','..']:sys.exit('Invalid path')
     while p!=project:
+        if p.exists():
+            info=p.lstat()
+            if not stat.S_ISDIR(info.st_mode) and (not stat.S_ISREG(info.st_mode) or info.st_nlink!=1):sys.exit('Unsafe target: '+str(p))
         if p.is_symlink() or getattr(p,'is_junction',lambda:False)():sys.exit('Link: '+str(p))
         p=p.parent
 safe(lock)
