@@ -20,9 +20,9 @@ if os.name == "posix":
     import pwd
 
 if __package__:
-    from .paths import outside_project, validate_layout
+    from .paths import SANDBOX_OWNER_HOME, outside_project, validate_layout
 else:
-    from paths import outside_project, validate_layout
+    from paths import SANDBOX_OWNER_HOME, outside_project, validate_layout
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -160,6 +160,7 @@ def sandbox_profile(state: Path, config: Path, drop: Path) -> str:
 def private_environment(state: Path) -> dict[str, str]:
     return {
         "HOME": "/var/empty", "PATH": "/usr/bin:/bin", "LC_ALL": "C", "PYTHONUTF8": "1",
+        SANDBOX_OWNER_HOME: str(user_home()),
         "TZ": "Asia/Seoul", "PYTHONTZPATH": os.pathsep.join(map(str, sorted(timezone_paths()))),
         "TMPDIR": str(state), "SSL_CERT_FILE": str(CA_BUNDLE),
     }

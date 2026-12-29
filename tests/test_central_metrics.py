@@ -65,6 +65,35 @@ class CentralMetricsTest(unittest.TestCase):
         metrics.collect(self.config, self.state)
         return metrics.analyze(self.state, "2026-12-23T12:00:00Z", days)
 
+    def test_private_turn_table_is_available_before_scheduled_collection(self):
+        event = usage(23)
+        self.publish(event)
+        report = metrics.usage_report(self.config, self.state, "alpha", event["event_id"])
+        self.assertIn("| 이번 구간에 줄어든 주간 한도 | 5%p |", report["markdown"])
+        self.assertIn("| 남은 주간 사용 한도 | 90% |", report["markdown"])
+        self.assertIn("추정 보류", report["markdown"])
+        self.assertNotIn(event["account"], report["markdown"])
+        self.assertFalse((self.state / "metrics.json").exists())
+        self.assertEqual(metrics.collect(self.config, self.state)["accepted"], 1)
+        stored = self.report()["weekly_comparisons"]
+        self.assertEqual(stored, [report["weekly"]])
+
+    def test_weekly_snapshot_displays_account_remaining_without_inventing_a_delta(self):
+        event = usage(23)
+        event["quota"] = []
+        event["weekly_snapshot"] = {
+            "observed_at": "2026-12-23T10:30:00Z", "remaining_bp": 6100,
+            "reset_at": "2026-12-30T00:00:00Z",
+        }
+        self.publish(event)
+        report = metrics.usage_report(self.config, self.state, "alpha", event["event_id"])
+        self.assertIn("| 남은 주간 사용 한도 | 61% |", report["markdown"])
+        self.assertNotIn("최근 계정 주간 사용률", report["markdown"])
+        self.assertEqual(report["weekly"]["observed_account_end_remaining_percent"], 61.0)
+        self.assertEqual(report["weekly"]["observed_account_end_used_percent"], 39.0)
+        self.assertIsNone(report["weekly"]["observed_account_consumption_pp"])
+        self.assertIsNone(report["weekly"]["anomaly"])
+
     def test_strict_schema_and_safe_export(self):
         good = usage(23)
         self.assertEqual(self.publish(json.dumps(good))["status"], "published")

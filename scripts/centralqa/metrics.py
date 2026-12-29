@@ -35,7 +35,7 @@ MODELS = {
 }
 EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max", "unknown"}
 PLANS = {
-    "free", "go", "plus", "pro", "team", "business", "enterprise", "edu", "api",
+    "free", "go", "plus", "pro", "prolite", "team", "business", "enterprise", "edu", "api",
     "claude-pro", "claude-max-5x", "claude-max-20x", "unknown",
 }
 ROLES = {"MAIN", "CENTRAL-QA", "PROJECT-QA", "WIKI-AGENT", "WORKER", "TEST-QA", "unknown"}
@@ -137,8 +137,9 @@ def _validate(raw, project, received=False):
     _object(raw, common | {
         "started_at", "ended_at", "provider", "account", "plan", "model", "effort",
         "role", "scope", "tokens",
-    }, {"shared_id", "quota", *TASK_LABELS, *TASK_COUNTERS})
-    if _timestamp(raw["started_at"]) >= _timestamp(raw["ended_at"]):
+    }, {"shared_id", "quota", "weekly_snapshot", *TASK_LABELS, *TASK_COUNTERS})
+    started_at, ended_at = _timestamp(raw["started_at"]), _timestamp(raw["ended_at"])
+    if started_at >= ended_at:
         raise MetricsError("Usage must have a positive measurement interval")
     provider = raw["provider"]
     if not _member(provider, MODELS) or not _matches(raw["model"], MODELS[provider]):
@@ -165,6 +166,14 @@ def _validate(raw, project, received=False):
         provider == "openai" and tokens["cache_read"] + tokens["cache_write"] > tokens["input"]
     ):
         raise MetricsError("Token subcounters exceed their totals")
+
+    if "weekly_snapshot" in raw:
+        snapshot = raw["weekly_snapshot"]
+        _object(snapshot, {"observed_at", "remaining_bp", "reset_at"})
+        observed = _timestamp(snapshot["observed_at"])
+        if (type(snapshot["remaining_bp"]) is not int or not 0 <= snapshot["remaining_bp"] <= 10_000
+                or not started_at <= observed <= ended_at or _timestamp(snapshot["reset_at"]) <= observed):
+            raise MetricsError("Invalid in-turn weekly account snapshot")
 
     quota = raw.get("quota", [])
     if not isinstance(quota, list) or len(quota) > len(QUOTA_KINDS):
@@ -553,8 +562,39 @@ def _quota_estimates(events, overlaps, include_forecast):
     return estimates, forecasts, dict(exclusions)
 
 
+def usage_report(config, state, project, event_id):
+    """Render a just-published event without advancing the central collector."""
+    from .usage_table import render
+    from .weekly import compare
+
+    project = _alias(project)
+    if not _matches(event_id, EVENT_ID) or not config["projects"].get(project, {}).get("enabled"):
+        raise MetricsError("Expected an enrolled project and an event ID")
+    with _directory(Path(config["drop_dir"]) / project) as directory:
+        event = _validate(_load(_read(directory, event_id + ".json", MAX_EVENT_BYTES)),
+                          project, received=True)
+    if event["kind"] != "usage" or event["event_id"] != event_id:
+        raise MetricsError("Expected the matching published usage event")
+    with _directory(state) as directory:
+        source = _state(directory)
+    if event_id in source["conflicted_ids"]:
+        raise MetricsError("The event has a conflicting identity")
+    saved = source["events"]
+    if event_id in saved and saved[event_id] != event:
+        raise MetricsError("The saved event differs from the published event")
+    events = saved.values() if event_id in saved else [*saved.values(), event]
+    usage, unresolved, _ = _dedup(events)
+    rows = compare(usage, _overlaps(usage + unresolved))
+    row = next((value for value in rows if value["event_id"] == event_id), None)
+    if row is None:
+        raise MetricsError("The event is already represented by a shared measurement")
+    return {"weekly": row, "markdown": render(event, row)}
+
+
 def analyze(state, now, days):
     """Report deduplicated usage and empirical estimates over an observed time window."""
+    from .weekly import compare
+
     if type(days) is not int or not 1 <= days <= 366:
         raise MetricsError("Analysis window must contain 1 to 366 days")
     now = _timestamp(now) if isinstance(now, str) else now
@@ -580,9 +620,10 @@ def analyze(state, now, days):
     in_window = [event for event in usage if since < _timestamp(event["ended_at"])]
     usage_rows, daily = _summarize_usage(in_window)
     task_rows, comparisons = _task_metrics(in_window)
-    estimates, forecasts, quota_exclusions = _quota_estimates(
-        in_window, _overlaps(usage + unresolved), include_forecast=days == 7,
-    )
+    overlaps = _overlaps(usage + unresolved)
+    estimates, forecasts, quota_exclusions = _quota_estimates(in_window, overlaps, include_forecast=days == 7)
+    cutoff = since.strftime("%Y-%m-%dT%H:%M:%SZ")
+    weekly = [row for row in compare(usage, overlaps) if row["ended_at"] > cutoff]
     return {
         "quality_observations": [{"project": p,"test_kind": k,"status": s,"count": n}
                                  for (p,k,s),n in sorted(quality.items())],
@@ -591,6 +632,8 @@ def analyze(state, now, days):
         "daily_usage": daily, "quota_estimates": estimates, "quota_exclusions": quota_exclusions,
         "task_role_metrics": task_rows, "model_effort_comparisons": comparisons,
         "weekly_quota_forecast": forecasts,
+        "weekly_comparisons": weekly,
+        "weekly_high_anomalies": [row for row in weekly if row["anomaly"] is True],
         "shared_conflict_groups": shared_conflicts, "conflicting_ids": len(source["conflicted_ids"]),
         "versions": [version for _, version in sorted(versions.values(), key=lambda item: item[1]["project"])],
     }

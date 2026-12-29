@@ -146,7 +146,7 @@ class HostTest(unittest.TestCase):
         link = self.drop / "link"
         link.symlink_to(unrelated)
         script = """
-import errno, os, socket, ssl, sys
+import errno, json, os, socket, ssl, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -164,6 +164,11 @@ config, metric, unrelated, link, other_format = map(Path, sys.argv[1:6])
 assert config.read_text().startswith('{')
 assert metric.read_bytes() == b'allowed metric'
 assert Path(sys.argv[6]).read_text().strip()
+repo = Path(sys.argv[6]).parent
+sys.path.insert(0, str(repo / 'scripts'))
+from centralqa.paths import validate_layout
+drop = Path(json.loads(config.read_text())['drop_dir'])
+assert validate_layout(Path.cwd(), config, drop, repo) == (Path.cwd(), config, drop)
 assert ZoneInfo('Asia/Seoul')
 assert ssl.create_default_context().get_ca_certs()
 assert 'GH_TOKEN' not in os.environ
