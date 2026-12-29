@@ -1,6 +1,6 @@
 # AAPF
 
-**Adaptive Agent Project Framework** · `3.4.1` · Codex / Claude Code · Python 3.9+
+**Adaptive Agent Project Framework** · `3.4.2` · Codex / Claude Code · Python 3.9+
 
 AI 에이전트와 함께하는 프로젝트에서 **무엇을 결정했고, 어디까지 진행했으며, 다음에 무엇을 검증할지** 기록하는 운영 프레임워크입니다. Orca에서 여러 프로젝트를 관리할 때 프로젝트마다 다른 스킬 버전과 작업 상태를 유지할 수 있습니다.
 
