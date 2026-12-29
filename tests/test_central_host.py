@@ -29,6 +29,25 @@ class HostTest(unittest.TestCase):
             "drop_dir": str(self.drop), "projects": {"fixture": {"enabled": True}},
         }), encoding="utf-8")
 
+    @unittest.skipUnless(os.name == "posix", "POSIX links required")
+    def test_homebrew_ssl_paths_are_exact_files_in_matching_cellar(self):
+        root = self.root / "brew"
+        opt = root / "opt" / "openssl@4"
+        opt.parent.mkdir(parents=True)
+        keg = root / "Cellar" / "openssl@4" / "4.0.0_1"
+        lib = keg / "lib"
+        lib.mkdir(parents=True)
+        opt.symlink_to(keg, target_is_directory=True)
+        names = ("libcrypto.4.dylib", "libssl.4.dylib")
+        for name in (*names, "libssl.3.dylib", "other.dylib"):
+            (lib / name).touch()
+        self.assertEqual(host.homebrew_openssl_files(root, 4),
+                         {p / n for p in (lib, opt / "lib") for n in names})
+        self.assertFalse(host.homebrew_openssl_files(root, 3))
+        (lib / names[0]).unlink()
+        (lib / names[0]).symlink_to(self.config)
+        self.assertEqual(host.homebrew_openssl_files(root, 4), {lib / names[1], opt / "lib" / names[1]})
+
     def test_launchd_plist(self):
         plist = plistlib.loads(plistlib.dumps(host.launch_agent(self.state, self.config)))
         self.assertEqual(plist["Label"], host.label())

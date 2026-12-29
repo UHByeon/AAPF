@@ -58,6 +58,27 @@ def user_home() -> Path:
     return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve() if os.name == "posix" else Path.home().resolve()
 
 
+def homebrew_openssl_files(root: Path, major: int) -> set[Path]:
+    """Return only exact Homebrew SSL runtime files for this interpreter's ABI."""
+    if type(major) is not int or major < 3:
+        return set()
+    formula = f"openssl@{major}"
+    cellar = root / "Cellar" / formula
+    files = set()
+    for name in ("ssl", "crypto"):
+        filename = f"lib{name}.{major}.dylib"
+        alias = root / "opt" / formula / "lib" / filename
+        try:
+            target = alias.resolve(strict=True)
+            parts = target.relative_to(cellar).parts
+        except (OSError, ValueError, RuntimeError):
+            continue
+        if (len(parts) == 3 and re.fullmatch(r"[0-9][0-9A-Za-z._-]*", parts[0])
+                and parts[1:] == ("lib", filename) and target.is_file()):
+            files.update((alias, target))
+    return files
+
+
 def python_paths() -> tuple[Path, set[Path], set[Path]]:
     executable = Path(sys.executable).resolve(strict=True)
     prefix = Path(sys.base_prefix).resolve(strict=True)
@@ -73,6 +94,12 @@ def python_paths() -> tuple[Path, set[Path], set[Path]]:
     library = Path(sysconfig.get_config_var("LIBDIR") or (prefix / "lib")).resolve()
     for pattern in ("libpython*.dylib", "libssl*.dylib", "libcrypto*.dylib"):
         literals.update(path.resolve() for path in library.glob(pattern))
+    if sys.platform == "darwin":
+        for root in (Path("/opt/homebrew"), Path("/usr/local")):
+            if prefix.is_relative_to(root / "Cellar"):
+                import ssl
+                literals.update(homebrew_openssl_files(root, ssl.OPENSSL_VERSION_INFO[0]))
+                break
     return executable, executables, literals
 
 
