@@ -13,3 +13,6 @@ python3 00_SETUP/install.py verify codex --project "TARGET"
 
 ## 3.4 적용
 기존 원격 복구 지점 확인 후 정상 update를 수행. migrations/3.4.0.md를 읽고 PRODUCT/DESIGN/SECURITY/검증 계획은 없는 파일에만 생성. PROJECT-QA는 TEST-QA 필요성 및 실제 호스트 발견·권한·Hook·예약 상태를 검증. 기존 사용자 상태와 Wiki 정책을 보존.
+
+## 3.4.3 기기 이동
+기존 기기와 새 기기의 데이터 이전은 [DEVICE_TRANSFER](DEVICE_TRANSFER.md)로 먼저 실시한다. 기존 잠금과 기록으로 복구되었는지 확인한 뒤에만 버전 변경을 별도로 승인·검증한다. 이전 기기의 데이터는 새 기기 검증 완료 전 삭제하지 않는다.

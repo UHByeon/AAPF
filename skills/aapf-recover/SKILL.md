@@ -18,3 +18,6 @@ description: AAPF 컨텍스트 임계치, 압축 전 체크포인트, 압축·�
 
 ## 3.4 회귀
 격리 fixture에서 실패 재현, 검증된 복원과 실제 회귀를 aapf-qa/QUALITY.md로 기록. 원인/수정은 MAIN, 독립 검증은 PROJECT-QA/TEST-QA. 원격 백업 기준과 기존 데이터 보존.
+
+## 3.4.3 새 기기 이관
+배포본 00_SETUP/DEVICE_TRANSFER.md와 이 스킬의 transfer.py를 사용한다. 기존 Git 커밋·pin과 Git 외 상태/큐를 같은 slug로 해시 검증해 옮긴다. 이전 기기 작성·발송을 멈추고, 새 호스트에는 활성 Wiki 정책과 기존 GUI 역할 ID를 자동 활성화하지 않는다. .ops/aapf/device-transfer.pending.json이 있으면 과거 기록을 현 호스트 검증으로 간주하지 않는다. 기존 승인, 원문 읽기 및 요청 증거는 유지하며 PROJECT-QA의 실제 호스트 검증을 거친다. 검증 전 소스 삭제 금지.

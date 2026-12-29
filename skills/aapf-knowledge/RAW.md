@@ -58,3 +58,6 @@ python3 wiki.py example-project --send --watch
 선별 판단은 WIKI-AGENT가 담당한다. Python은 큐만 검사한다. 분류·출처·본문·근거·가치 해시로 중복을 제거하고 내용 변경 시 새 배치를 만든다. 버전만 달라지면 재전송하지 않는다. llm_wiki_project/raw/inbox/<slug>/<batch>/에 자료와 SHA-256 manifest.json을 새로 추가한다. 고정 해시의 Wiki 검사기를 통과한 배치마다 한 개의 PR을 만든다. 검사기 변경 시 검토 후 해시를 갱신한다.
 
 배치별 JSON에 상태와 확인 시각, 시도 횟수를 저장한다. RETRY는 다음 검사에서 재시도한다. BLOCKED와 REVIEW는 권한·검사기·자료·기존 브랜치를 점검한다. OPEN은 접수 대기, CLOSED는 재전송 중지, MERGED는 Raw 병합이다. Wiki MAIN이 검증 후 프로젝트 기록 또는 공통 지식으로 정리한다. 실제 반영 링크를 확인한 뒤에만 journal에 반영 완료를 기록한다. 누락·보완 요청 ID는 기존 요청 기록에서 배치와 연결한다.
+
+## 기기 변경 (3.4.3)
+00_SETUP/DEVICE_TRANSFER.md 및 aapf-recover/transfer.py에 따라 기존 발송자를 중지하고 동일 slug의 카드, journal, 배치 상태, 요청 ID와 기존 승인 정책을 로컬 비공개 번들에 보존한다. 목적지의 policy.transfer.json은 과거 승인 증거이며 활성 policy.json이 아니다. 기존 PR·요청·권한·목적지를 대조하고 사용자 승인 범위를 재확인한 뒤 한 호스트에서만 발송한다. 기존 완료 자료의 일괄 재전송, 승인 추정, 검증 전 소스 삭제 금지. 큐 외부의 요청 기록도 별도 인벤토리로 옮긴다.
