@@ -8,9 +8,9 @@
   "00_SETUP/UPDATE.md": "de031fcf33ae6a706038983bf3365032796efa2fbf37f41fad17b80c85ac3d06",
   "00_SETUP/install.py": "e1b4067d8c117d288b8de9dd52ce27d539e53126560251cfed6fcd1614668b70",
   "AGENTS.md": "06a1ac52234c4f659201832341e0697d4dde3b295f349ae4a8140b5e7c47185e",
-  "CHANGELOG.md": "421e72c966d2449225c933b0af3cf2ffc7255cad3c415d752c677712dcc3ed02",
-  "README.md": "52235933fb6b04e70d4aa8c118c5dfb881bbb703279bd596b5d26ccc38c5c16c",
-  "VERSION": "f5e3e93e58ffc2a20a3ca53e8025bc50d7c1dccbef4b34e2388aa9bbf8678466",
+  "CHANGELOG.md": "b21281e5a1787b19e668ffeef86425f34b1467940bc1baa9c47e90d7a378ff5d",
+  "README.md": "17c128393607dca19bc7c14fa547ca6ad19059fddb987bb399b59b8b4ba3e7d2",
+  "VERSION": "cc714f5e0224a78311f4835e9fbb88e69ba35f65e7dd5cb7d86cabb4a84bbd72",
   "agents/CENTRAL-QA.md": "539333dfa8f65bb07aa63e6f2b7c1da38580ae47295e95c84e9e74a34e67ca03",
   "agents/MAIN.md": "861af2c64658309f418cdfe075292d43dd1f23d344b4ce01e96777453c85f174",
   "agents/PROJECT-QA.md": "67520bec4d9dcc97a86b82d7a268c3a274ef24f12616c2ac526be868707a7ec9",
@@ -380,7 +380,7 @@
   "skills/aapf-intent/references/runtime/17.md": "cacda28b45a4a2d5c8516c5d9a3199bc2f5c8c220ad1fbce222b7377eff7f3bb",
   "skills/aapf-knowledge/RAW.md": "20713319ef312fc2ae1e47b83d7002b6e348a9bdc330a637618473eea82b7f39",
   "skills/aapf-knowledge/SKILL.md": "9b4a27d250d042feba923a5f7080e88f23e39f29897ba1afa0042bbe26384f45",
-  "skills/aapf-knowledge/wiki.py": "eb6253dd3c751b86e4ac569ef86e04b5b87bf68c587cf7b5843a0e7d23f3b302",
+  "skills/aapf-knowledge/wiki.py": "edb92db91ea86612f04c5f33e25cc5c929cc50ea1301fc81ad9b635db990e8a3",
   "skills/aapf-project-init/SKILL.md": "84699489c2971fecc7044a8675e114a9338f0807fe783a090c190a604d94755c",
   "skills/aapf-project-init/assets/originals/AAPF_v2_FULL.md": "ddf50621acb986a7ba19853028026ac44626d2f186b0bc7274269e31b01be1e5",
   "skills/aapf-project-init/assets/originals/aapf_materialize.py": "19819af0b37bd40e5b452b31a2ed00fe3679d9c1c81751c4466d572fca79d7fa",
@@ -506,5 +506,6 @@
   "tests/test_operations.py": "f252d79b642acbab1d417979fb68f8168d0eb874a79f9ed36224ebb77ff91c50",
   "tests/test_qa_boundaries.py": "60b141ca63fefff23c4f03c84513bcc13afe1bc5d3eee9805882faca230f9a01",
   "tests/test_quality_adversarial.py": "77a9f076b739e44d80afe88a021f58b990f8b19656143dc3e1ac2b97467d2bbd",
+  "tests/test_wiki_cards.py": "aa08d53dc814b739f6f7f349feeb93dfdf0c1868caf35a35fd1f5c39fa96c894",
   "tests/wiki_test.py": "9dba048855d64656ea6ea674e19da90a0aa738074b263920f93b63627b2dd116"
 }
